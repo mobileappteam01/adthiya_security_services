@@ -1,0 +1,14 @@
+/// Canonical GoRouter **name** identifiers.
+///
+/// Use these with `context.goNamed` / `pushNamed`. Never hard-code route name
+/// strings in features or widgets.
+abstract final class AppRouteNames {
+  static const String splash = 'splash';
+  static const String login = 'login';
+  static const String dashboard = 'dashboard';
+  static const String guards = 'guards';
+  static const String reports = 'reports';
+  static const String notifications = 'notifications';
+  static const String profile = 'profile';
+  static const String settings = 'settings';
+}

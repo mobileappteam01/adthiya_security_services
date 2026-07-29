@@ -1,0 +1,16 @@
+# Code-generation configuration for build_runner.
+# https://pub.dev/packages/build_runner
+# https://pub.dev/packages/injectable_generator
+
+targets:
+  $default:
+    builders:
+      injectable_generator:injectable_builder:
+        enabled: true
+        options:
+          auto_register: true
+      injectable_generator:injectable_config_builder:
+        enabled: true
+        generate_for:
+          include:
+            - lib/core/di/injection.dart
