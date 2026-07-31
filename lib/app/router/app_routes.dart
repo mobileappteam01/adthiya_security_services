@@ -7,8 +7,17 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String dashboard = '/dashboard';
   static const String guards = '/guards';
+  static const String addGuard = '/guards/add';
+  static const String editGuard = '/guards/:guardId/edit';
+  static const String guardProfile = '/guards/:guardId';
   static const String reports = '/reports';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
   static const String settings = '/settings';
+
+  /// Builds a concrete guard profile path for [guardId].
+  static String guardProfilePath(String guardId) => '/guards/$guardId';
+
+  /// Builds a concrete edit-guard path for [guardId].
+  static String editGuardPath(String guardId) => '/guards/$guardId/edit';
 }

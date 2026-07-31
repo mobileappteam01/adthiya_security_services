@@ -3,16 +3,25 @@ import 'package:adithya_security_services/app/router/app_routes.dart';
 import 'package:adithya_security_services/app/router/observers/app_route_observer.dart';
 import 'package:adithya_security_services/app/router/route_guards/auth_guard.dart';
 import 'package:adithya_security_services/app/router/route_guards/splash_guard.dart';
+import 'package:adithya_security_services/core/di/injection.dart';
+import 'package:adithya_security_services/features/authentication/presentation/bloc/authentication_bloc.dart';
+import 'package:adithya_security_services/features/authentication/presentation/pages/login_page.dart';
+import 'package:adithya_security_services/features/authentication/presentation/pages/splash_page.dart';
+import 'package:adithya_security_services/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:adithya_security_services/features/guards/presentation/pages/add_guard_page.dart';
+import 'package:adithya_security_services/features/guards/presentation/pages/edit_guard_page.dart';
+import 'package:adithya_security_services/features/guards/presentation/pages/guard_profile_page.dart';
+import 'package:adithya_security_services/features/guards/presentation/pages/guards_page.dart';
+import 'package:adithya_security_services/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:adithya_security_services/features/profile/presentation/pages/profile_page.dart';
+import 'package:adithya_security_services/features/reports/presentation/pages/reports_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:injectable/injectable.dart';
 
 /// Application [GoRouter] composition root.
-///
-/// Owns the global route table, redirect pipeline, and navigation observers.
-/// Feature pages are intentionally unimplemented — builders throw until each
-/// feature delivers its presentation layer.
 @lazySingleton
 class AppRouter {
   AppRouter({
@@ -36,39 +45,104 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.splash,
         name: AppRouteNames.splash,
-        builder: _unimplemented(AppRouteNames.splash),
+        builder: (context, state) => const SplashPage(),
       ),
       GoRoute(
         path: AppRoutes.login,
         name: AppRouteNames.login,
-        builder: _unimplemented(AppRouteNames.login),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<AuthenticationBloc>(),
+          child: const LoginPage(),
+        ),
       ),
-      // Future: replace flat routes with ShellRoute for authenticated chrome
-      // (bottom nav / drawer) — see ROUTING.md § ShellRoute strategy.
       GoRoute(
         path: AppRoutes.dashboard,
         name: AppRouteNames.dashboard,
-        builder: _unimplemented(AppRouteNames.dashboard),
+        builder: (context, state) => DashboardPage(
+          onNavGuards: () => context.go(AppRoutes.guards),
+          onNavReports: () => context.go(AppRoutes.reports),
+          onNavProfile: () => context.go(AppRoutes.profile),
+          onViewAllGuards: () => context.go(AppRoutes.guards),
+          onFabPressed: () => context.push(AppRoutes.addGuard),
+          onNotifications: () => context.push(AppRoutes.notifications),
+        ),
       ),
       GoRoute(
         path: AppRoutes.guards,
         name: AppRouteNames.guards,
-        builder: _unimplemented(AppRouteNames.guards),
+        builder: (context, state) => GuardsPage(
+          onViewProfile: (guardId) => context.push(
+            AppRoutes.guardProfilePath(guardId),
+          ),
+          onEdit: (guardId) => context.push(
+            AppRoutes.editGuardPath(guardId),
+          ),
+          onNavReports: () => context.go(AppRoutes.reports),
+          onNavProfile: () => context.go(AppRoutes.profile),
+          onFabPressed: () => context.push(AppRoutes.addGuard),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.addGuard,
+        name: AppRouteNames.addGuard,
+        builder: (context, state) => AddGuardPage(
+          onNavReports: () => context.go(AppRoutes.reports),
+          onNavProfile: () => context.go(AppRoutes.profile),
+          onFabPressed: () => context.push(AppRoutes.addGuard),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.editGuard,
+        name: AppRouteNames.editGuard,
+        builder: (context, state) {
+          final guardId = state.pathParameters['guardId'] ?? 'GS-102';
+          return EditGuardPage(
+            guardId: guardId,
+            onNavReports: () => context.go(AppRoutes.reports),
+            onNavProfile: () => context.go(AppRoutes.profile),
+            onFabPressed: () => context.push(AppRoutes.addGuard),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.guardProfile,
+        name: AppRouteNames.guardProfile,
+        builder: (context, state) {
+          final guardId = state.pathParameters['guardId'] ?? 'GS-102';
+          return GuardProfilePage(
+            guardId: guardId,
+            onFabPressed: () => context.push(AppRoutes.addGuard),
+            onNavReports: () => context.go(AppRoutes.reports),
+            onNavProfile: () => context.go(AppRoutes.profile),
+            onEditContact: () => context.push(
+              AppRoutes.editGuardPath(guardId),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.reports,
         name: AppRouteNames.reports,
-        builder: _unimplemented(AppRouteNames.reports),
+        builder: (context, state) => ReportsPage(
+          onFabPressed: () => context.push(AppRoutes.addGuard),
+          onNavProfile: () => context.go(AppRoutes.profile),
+        ),
       ),
       GoRoute(
         path: AppRoutes.notifications,
         name: AppRouteNames.notifications,
-        builder: _unimplemented(AppRouteNames.notifications),
+        builder: (context, state) => NotificationsPage(
+          onFabPressed: () => context.push(AppRoutes.addGuard),
+          onNavProfile: () => context.go(AppRoutes.profile),
+        ),
       ),
       GoRoute(
         path: AppRoutes.profile,
         name: AppRouteNames.profile,
-        builder: _unimplemented(AppRouteNames.profile),
+        builder: (context, state) => ProfilePage(
+          onFabPressed: () => context.push(AppRoutes.addGuard),
+          onLogout: () => context.go(AppRoutes.login),
+        ),
       ),
       GoRoute(
         path: AppRoutes.settings,

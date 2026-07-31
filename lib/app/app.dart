@@ -1,3 +1,5 @@
+import 'package:adithya_security_services/app/config/app_environment.dart';
+import 'package:adithya_security_services/app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,7 +20,9 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      title: 'Adithya Security Services',
+      title: AppEnvironment.config.appName,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       routerConfig: routerConfig,
     );
   }

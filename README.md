@@ -60,6 +60,24 @@ Enterprise GoRouter infrastructure lives in `lib/app/router/`.
 
 Feature pages are not implemented yet; route builders intentionally throw `UnimplementedError`.
 
+### Design system
+
+Material 3 theme tokens and shared UI primitives:
+
+- Theme: [`lib/app/theme/`](lib/app/theme/) — see [`DESIGN_SYSTEM.md`](lib/app/theme/DESIGN_SYSTEM.md)
+- Shared widgets: [`lib/shared/widgets/`](lib/shared/widgets/)
+
+Light theme only for now; dark mode is an explicit extension point.
+
+### Environment
+
+Flavor / config infrastructure lives in [`lib/app/config/`](lib/app/config/).
+
+- Flavors: Development, Staging, Production
+- Docs: [`ENVIRONMENT.md`](lib/app/config/ENVIRONMENT.md)
+
+Default local flavor is Development. Pass `bootstrap(flavor: AppFlavor.staging)` (or future `--dart-define`) to switch.
+
 ## Getting started
 
 ```bash

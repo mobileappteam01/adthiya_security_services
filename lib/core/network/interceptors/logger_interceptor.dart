@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_config.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
@@ -5,11 +6,11 @@ import 'package:logger/logger.dart';
 
 /// Logs request/response details for local debugging.
 ///
-/// Completely no-ops in release builds ([kReleaseMode]) so production traffic
-/// is never written to device logs.
+/// Logging is gated by [AppConfig.enableLogging] and never runs in
+/// [kReleaseMode], so production traffic is not written to device logs.
 @lazySingleton
 class LoggerInterceptor extends Interceptor {
-  LoggerInterceptor()
+  LoggerInterceptor(this._appConfig)
       : _logger = Logger(
           printer: PrettyPrinter(
             methodCount: 0,
@@ -18,16 +19,19 @@ class LoggerInterceptor extends Interceptor {
           ),
         );
 
+  final AppConfig _appConfig;
   final Logger _logger;
 
   static const String _startTimeExtraKey = 'logger_request_start';
+
+  bool get _shouldLog => _appConfig.enableLogging && !kReleaseMode;
 
   @override
   void onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) {
-    if (kReleaseMode) {
+    if (!_shouldLog) {
       handler.next(options);
       return;
     }
@@ -52,7 +56,7 @@ class LoggerInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) {
-    if (kReleaseMode) {
+    if (!_shouldLog) {
       handler.next(response);
       return;
     }
@@ -78,7 +82,7 @@ class LoggerInterceptor extends Interceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) {
-    if (kReleaseMode) {
+    if (!_shouldLog) {
       handler.next(err);
       return;
     }

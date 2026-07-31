@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_config.dart';
 import 'package:adithya_security_services/core/network/interceptors/auth_interceptor.dart';
 import 'package:adithya_security_services/core/network/interceptors/logger_interceptor.dart';
 import 'package:adithya_security_services/core/network/interceptors/retry_interceptor.dart';
@@ -11,30 +12,30 @@ import 'package:injectable/injectable.dart';
 @lazySingleton
 class DioFactory {
   DioFactory({
+    required AppConfig appConfig,
     required AuthInterceptor authInterceptor,
     required LoggerInterceptor loggerInterceptor,
     required RetryInterceptor retryInterceptor,
-  })  : _authInterceptor = authInterceptor,
+  })  : _appConfig = appConfig,
+        _authInterceptor = authInterceptor,
         _loggerInterceptor = loggerInterceptor,
         _retryInterceptor = retryInterceptor;
 
+  final AppConfig _appConfig;
   final AuthInterceptor _authInterceptor;
   final LoggerInterceptor _loggerInterceptor;
   final RetryInterceptor _retryInterceptor;
 
-  static const Duration _connectTimeout = Duration(seconds: 30);
-  static const Duration _receiveTimeout = Duration(seconds: 30);
-  static const Duration _sendTimeout = Duration(seconds: 30);
-
-  /// Creates a fully configured [Dio] client.
-  ///
-  /// Base URL is left empty until flavor / environment config is introduced.
+  /// Creates a fully configured [Dio] client from [AppConfig].
   Dio create() {
+    final timeout = _appConfig.apiTimeout;
+
     final dio = Dio(
       BaseOptions(
-        connectTimeout: _connectTimeout,
-        receiveTimeout: _receiveTimeout,
-        sendTimeout: _sendTimeout,
+        baseUrl: _appConfig.baseUrl,
+        connectTimeout: timeout,
+        receiveTimeout: timeout,
+        sendTimeout: timeout,
         headers: const <String, dynamic>{
           Headers.acceptHeader: Headers.jsonContentType,
           Headers.contentTypeHeader: Headers.jsonContentType,
