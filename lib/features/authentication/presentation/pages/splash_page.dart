@@ -50,7 +50,7 @@ class _SplashPageState extends State<SplashPage> {
       widget.onFinished!();
       return;
     }
-    context.go(AppRoutes.dashboard);
+    context.go(AppRoutes.login);
   }
 
   @override
