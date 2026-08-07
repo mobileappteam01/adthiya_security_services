@@ -64,11 +64,14 @@ final class GuardEmployeeModel extends Equatable {
     );
 
     // Prefer today's attendance.extra_hours when present.
+    // API often returns extra_hours: 0 with no overtime_entries row — that is
+    // NOT an overtime record (PUT /overtime/{date} would 404).
     final todayExtraHours = todayRecord?.extraHours;
     final overtimeHours = todayExtraHours ?? legacyOvertimeHours;
     final hasOvertimeRecord = todayRecord != null
-        ? todayExtraHours != null
-        : (hasOvertimeFlag ?? overtimeHours != null);
+        ? (todayExtraHours != null && todayExtraHours > 0)
+        : (hasOvertimeFlag ??
+            (overtimeHours != null && overtimeHours > 0));
 
     return GuardEmployeeModel(
       id: _readInt(json['id']),

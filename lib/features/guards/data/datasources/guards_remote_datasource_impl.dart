@@ -112,6 +112,35 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
     }
     return '$origin/$path';
   }
+  /// Builds the attendance request body matching the Agent API contract.
+  ///
+  /// Present requires `shift`; absent omits `shift` (backend stores null).
+  static Map<String, dynamic> attendancePayload({
+    required String date,
+    required GuardAttendanceStatus status,
+    GuardAttendanceShift? shift,
+    bool includeDate = true,
+  }) {
+    final payload = <String, dynamic>{
+      if (includeDate) 'date': date,
+      'status': switch (status) {
+        GuardAttendanceStatus.present => 'present',
+        GuardAttendanceStatus.absent => 'absent',
+        GuardAttendanceStatus.unmarked =>
+          throw const UnknownException(
+            message: 'Cannot submit unmarked attendance',
+            code: 'invalid_attendance_status',
+          ),
+      },
+    };
+
+    if (status == GuardAttendanceStatus.present) {
+      payload['shift'] = shift?.apiValue;
+    }
+
+    return payload;
+  }
+
   @override
   Future<void> createAttendance({
     required int employeeId,
@@ -122,13 +151,11 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
     try {
       await _dioClient.post<dynamic>(
         GuardsApiPaths.attendance(employeeId),
-        data: <String, dynamic>{
-          'date': date,
-          'status': _statusWireValue(status),
-          'shift': status == GuardAttendanceStatus.present
-              ? shift?.apiValue
-              : null,
-        },
+        data: attendancePayload(
+          date: date,
+          status: status,
+          shift: shift,
+        ),
       );
     } on DioException catch (error) {
       throw _mapDioException(error);
@@ -145,12 +172,12 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
     try {
       await _dioClient.put<dynamic>(
         GuardsApiPaths.attendanceForDate(employeeId, date),
-        data: <String, dynamic>{
-          'status': _statusWireValue(status),
-          'shift': status == GuardAttendanceStatus.present
-              ? shift?.apiValue
-              : null,
-        },
+        data: attendancePayload(
+          date: date,
+          status: status,
+          shift: shift,
+          includeDate: false,
+        ),
       );
     } on DioException catch (error) {
       throw _mapDioException(error);
@@ -192,18 +219,6 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
     } on DioException catch (error) {
       throw _mapDioException(error);
     }
-  }
-
-  String _statusWireValue(GuardAttendanceStatus status) {
-    return switch (status) {
-      GuardAttendanceStatus.present => 'present',
-      GuardAttendanceStatus.absent => 'absent',
-      GuardAttendanceStatus.unmarked =>
-        throw const UnknownException(
-          message: 'Cannot submit unmarked attendance',
-          code: 'invalid_attendance_status',
-        ),
-    };
   }
 
   Never _mapDioException(DioException error) {

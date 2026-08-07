@@ -50,21 +50,14 @@ class GuardsRepositoryImpl implements GuardsRepository {
     GuardAttendanceShift? shift,
   }) {
     return _exceptionMapper.runGuarded(() async {
-      if (employee.hasAttendanceRecord) {
-        await _remoteDataSource.updateAttendance(
-          employeeId: employee.id,
-          date: date,
-          status: status,
-          shift: shift,
-        );
-      } else {
-        await _remoteDataSource.createAttendance(
-          employeeId: employee.id,
-          date: date,
-          status: status,
-          shift: shift,
-        );
-      }
+      // Backend POST attendance is an upsert. Prefer POST always — PUT returns
+      // 404 when no row exists yet (common when local flags disagree with server).
+      await _remoteDataSource.createAttendance(
+        employeeId: employee.id,
+        date: date,
+        status: status,
+        shift: shift,
+      );
 
       final isPresent = status == GuardAttendanceStatus.present;
       final dayStatus = isPresent
@@ -97,19 +90,13 @@ class GuardsRepositoryImpl implements GuardsRepository {
     required String date,
   }) {
     return _exceptionMapper.runGuarded(() async {
-      if (employee.hasOvertimeRecord) {
-        await _remoteDataSource.updateOvertime(
-          employeeId: employee.id,
-          date: date,
-          hours: hours,
-        );
-      } else {
-        await _remoteDataSource.createOvertime(
-          employeeId: employee.id,
-          date: date,
-          hours: hours,
-        );
-      }
+      // Backend POST overtime is an upsert. Prefer POST always — PUT returns
+      // 404 when no overtime_entries row exists (e.g. attendance.extra_hours is 0).
+      await _remoteDataSource.createOvertime(
+        employeeId: employee.id,
+        date: date,
+        hours: hours,
+      );
 
       return employee.copyWith(
         overtimeHours: hours,
