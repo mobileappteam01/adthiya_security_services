@@ -4,6 +4,7 @@ import 'package:adithya_security_services/app/router/observers/app_route_observe
 import 'package:adithya_security_services/app/router/route_guards/auth_guard.dart';
 import 'package:adithya_security_services/app/router/route_guards/splash_guard.dart';
 import 'package:adithya_security_services/core/di/injection.dart';
+import 'package:adithya_security_services/features/authentication/domain/usecases/logout_use_case.dart';
 import 'package:adithya_security_services/features/authentication/presentation/bloc/authentication_bloc.dart';
 import 'package:adithya_security_services/features/authentication/presentation/pages/login_page.dart';
 import 'package:adithya_security_services/features/authentication/presentation/pages/splash_page.dart';
@@ -15,6 +16,10 @@ import 'package:adithya_security_services/features/guards/presentation/pages/gua
 import 'package:adithya_security_services/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:adithya_security_services/features/profile/presentation/pages/profile_page.dart';
 import 'package:adithya_security_services/features/reports/presentation/pages/reports_page.dart';
+import 'package:adithya_security_services/features/support_tickets/presentation/pages/create_support_ticket_page.dart';
+import 'package:adithya_security_services/features/support_tickets/presentation/pages/support_hub_page.dart';
+import 'package:adithya_security_services/features/support_tickets/presentation/pages/support_ticket_detail_page.dart';
+import 'package:adithya_security_services/features/support_tickets/presentation/pages/support_tickets_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -141,8 +146,53 @@ class AppRouter {
         name: AppRouteNames.profile,
         builder: (context, state) => ProfilePage(
           onFabPressed: () => context.push(AppRoutes.addGuard),
-          onLogout: () => context.go(AppRoutes.login),
+          onHelpSupport: () => context.push(AppRoutes.support),
+          onLogout: () {
+            getIt<LogoutUseCase>().execute().then((_) {
+              if (context.mounted) {
+                context.go(AppRoutes.login);
+              }
+            });
+          },
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.support,
+        name: AppRouteNames.support,
+        builder: (context, state) => SupportHubPage(
+          onCreateTicket: () => context.push(AppRoutes.supportCreate),
+          onViewTickets: () => context.push(AppRoutes.supportTickets),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.supportTickets,
+        name: AppRouteNames.supportTickets,
+        builder: (context, state) => SupportTicketsPage(
+          onCreateTicket: () => context.push(AppRoutes.supportCreate),
+          onTicketSelected: (ticketId) => context.push(
+            AppRoutes.supportTicketDetailPath(ticketId),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.supportCreate,
+        name: AppRouteNames.supportCreate,
+        builder: (context, state) => CreateSupportTicketPage(
+          onCreated: (ticketId) {
+            context.pushReplacement(
+              AppRoutes.supportTicketDetailPath(ticketId),
+            );
+          },
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.supportTicketDetail,
+        name: AppRouteNames.supportTicketDetail,
+        builder: (context, state) {
+          final rawId = state.pathParameters['ticketId'] ?? '0';
+          final ticketId = int.tryParse(rawId) ?? 0;
+          return SupportTicketDetailPage(ticketId: ticketId);
+        },
       ),
       GoRoute(
         path: AppRoutes.settings,

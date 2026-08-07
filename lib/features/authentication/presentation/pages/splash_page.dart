@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:adithya_security_services/app/router/app_routes.dart';
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
+import 'package:adithya_security_services/core/di/injection.dart';
+import 'package:adithya_security_services/core/error/result/result.dart';
+import 'package:adithya_security_services/features/authentication/domain/usecases/check_auth_session_use_case.dart';
 import 'package:adithya_security_services/shared/widgets/app_logo.dart';
 import 'package:adithya_security_services/shared/widgets/app_responsive.dart';
 import 'package:adithya_security_services/shared/widgets/app_scaffold.dart';
@@ -10,7 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-/// Brand splash screen — UI only (no Bloc / API).
+/// Brand splash screen — restores session from SecureStorage when finished.
 class SplashPage extends StatefulWidget {
   const SplashPage({
     super.key,
@@ -18,7 +21,7 @@ class SplashPage extends StatefulWidget {
     this.displayDuration = const Duration(milliseconds: 1800),
   });
 
-  /// Called when splash finishes. Defaults to navigating to login.
+  /// Optional override (tests). Defaults to token-based navigation.
   final VoidCallback? onFinished;
 
   final Duration displayDuration;
@@ -42,7 +45,7 @@ class _SplashPageState extends State<SplashPage> {
     super.dispose();
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     if (!mounted) {
       return;
     }
@@ -50,7 +53,18 @@ class _SplashPageState extends State<SplashPage> {
       widget.onFinished!();
       return;
     }
-    context.go(AppRoutes.login);
+
+    final result = await getIt<CheckAuthSessionUseCase>().execute();
+    if (!mounted) {
+      return;
+    }
+
+    final hasSession = switch (result) {
+      Success(:final data) => data,
+      FailureResult() => false,
+    };
+
+    context.go(hasSession ? AppRoutes.dashboard : AppRoutes.login);
   }
 
   @override

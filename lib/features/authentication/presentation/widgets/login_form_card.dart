@@ -79,7 +79,7 @@ class _LoginFormCardState extends State<LoginFormCard> {
           const SizedBox(height: AppSpacing.xs),
           AppTextField(
             controller: _mobileController,
-            hint: '9876543210',
+            hint: 'Enter Your Mail / Mobile Number',
             errorText: mobileError,
             enabled: !widget.isLoading,
             keyboardType: TextInputType.phone,
@@ -96,7 +96,7 @@ class _LoginFormCardState extends State<LoginFormCard> {
           const SizedBox(height: AppSpacing.xs),
           AppTextField(
             controller: _passwordController,
-            hint: 'Password',
+            hint: 'Enter Your Password',
             errorText: passwordError,
             enabled: !widget.isLoading,
             obscureText: _obscurePassword,

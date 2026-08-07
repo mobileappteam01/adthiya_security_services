@@ -1,18 +1,27 @@
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_semantic_colors.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
+import 'package:adithya_security_services/core/di/injection.dart';
+import 'package:adithya_security_services/features/dashboard/domain/entities/dashboard_snapshot.dart';
+import 'package:adithya_security_services/features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import 'package:adithya_security_services/features/dashboard/presentation/bloc/dashboard_event.dart';
+import 'package:adithya_security_services/features/dashboard/presentation/bloc/dashboard_state.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/dashboard_header.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/kpi_stat_card.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/quick_action_tile.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/team_member_tile.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/weekly_attendance_card.dart';
 import 'package:adithya_security_services/shared/widgets/agent_bottom_nav.dart';
+import 'package:adithya_security_services/shared/widgets/app_loader.dart';
 import 'package:adithya_security_services/shared/widgets/app_responsive.dart';
 import 'package:adithya_security_services/shared/widgets/app_scaffold.dart';
+import 'package:adithya_security_services/shared/widgets/empty_view.dart';
+import 'package:adithya_security_services/shared/widgets/error_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Agent home dashboard — UI only (no Bloc / API).
+/// Agent home dashboard bound to [DashboardBloc].
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
     super.key,
@@ -25,6 +34,7 @@ class DashboardPage extends StatefulWidget {
     this.onNavGuards,
     this.onNavReports,
     this.onNavProfile,
+    this.dashboardBloc,
   });
 
   final VoidCallback? onNotifications;
@@ -36,6 +46,7 @@ class DashboardPage extends StatefulWidget {
   final VoidCallback? onNavGuards;
   final VoidCallback? onNavReports;
   final VoidCallback? onNavProfile;
+  final DashboardBloc? dashboardBloc;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -43,6 +54,24 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   AgentNavTab _tab = AgentNavTab.home;
+  late final DashboardBloc _bloc;
+  late final bool _ownsBloc;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsBloc = widget.dashboardBloc == null;
+    _bloc = widget.dashboardBloc ?? getIt<DashboardBloc>();
+    _bloc.add(const DashboardRequested());
+  }
+
+  @override
+  void dispose() {
+    if (_ownsBloc) {
+      _bloc.close();
+    }
+    super.dispose();
+  }
 
   void _onTabSelected(AgentNavTab tab) {
     setState(() => _tab = tab);
@@ -62,128 +91,59 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: theme.brightness == Brightness.dark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-      child: AppScaffold(
-        backgroundColor: theme.colorScheme.surface,
-        bottomNavigationBar: AgentBottomNav(
-          currentTab: _tab,
-          onTabSelected: _onTabSelected,
-          onFabPressed: widget.onFabPressed ?? () {},
-        ),
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppResponsive.pagePaddingOf(context),
-                ),
-                child: DashboardHeader(
-                  greeting: 'Good Morning, John',
-                  roleLabel: 'Agent',
-                  agentId: 'AG-8821',
-                  onNotifications: widget.onNotifications ?? () {},
-                ),
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final pad = AppResponsive.pagePaddingOf(context);
-
-                    return SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        pad,
-                        AppSpacing.md,
-                        pad,
-                        AppSpacing.xxl,
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                AppResponsive.contentMaxWidthOf(context),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const _KpiGrid(),
-                              const SizedBox(height: AppSpacing.lg),
-                              WeeklyAttendanceCard(
-                                labels: const [
-                                  'Mon',
-                                  'Tue',
-                                  'Wed',
-                                  'Thu',
-                                  'Fri',
-                                  'Sat',
-                                  'Sun',
-                                ],
-                                values: const [
-                                  28,
-                                  34,
-                                  30,
-                                  40,
-                                  36,
-                                  38,
-                                  32,
-                                ],
-                                onPeriodTap: () {},
-                              ),
-                              const SizedBox(height: AppSpacing.lg),
-                              Text(
-                                'Quick Actions',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              _QuickActionsRow(
-                                onMarkAttendance:
-                                    widget.onMarkAttendance ?? () {},
-                                onViewAllGuards:
-                                    widget.onViewAllGuards ?? () {},
-                                onAssignSite: widget.onAssignSite ?? () {},
-                              ),
-                              const SizedBox(height: AppSpacing.lg),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      "Today's Team",
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: widget.onSeeAllTeam ?? () {},
-                                    child: Text(
-                                      'See All',
-                                      style:
-                                          theme.textTheme.labelLarge?.copyWith(
-                                        color: AppSemanticColors.of(context)
-                                            .info,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              const _TodaysTeamList(),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+    return BlocProvider.value(
+      value: _bloc,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: theme.brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: AppScaffold(
+          backgroundColor: theme.colorScheme.surface,
+          bottomNavigationBar: AgentBottomNav(
+            currentTab: _tab,
+            onTabSelected: _onTabSelected,
+            onFabPressed: widget.onFabPressed ?? () {},
+          ),
+          body: SafeArea(
+            bottom: false,
+            child: BlocBuilder<DashboardBloc, DashboardState>(
+              builder: (context, state) {
+                return switch (state) {
+                  DashboardInitial() || DashboardLoading() => const Center(
+                      child: AppLoader(message: 'Loading dashboard...'),
+                    ),
+                  DashboardFailure(:final message) => ErrorView(
+                      message: message,
+                      onRetry: () =>
+                          _bloc.add(const DashboardRequested()),
+                    ),
+                  DashboardEmpty() => EmptyView(
+                      title: 'No dashboard data',
+                      message: 'No assigned employees were found for today.',
+                      actionLabel: 'Refresh',
+                      onAction: () =>
+                          _bloc.add(const DashboardRefreshed()),
+                    ),
+                  DashboardLoaded(:final snapshot) => _DashboardBody(
+                      snapshot: snapshot,
+                      onNotifications: widget.onNotifications ?? () {},
+                      onMarkAttendance: widget.onMarkAttendance ?? () {},
+                      onViewAllGuards: widget.onViewAllGuards ?? () {},
+                      onAssignSite: widget.onAssignSite ?? () {},
+                      onSeeAllTeam: widget.onSeeAllTeam ??
+                          widget.onViewAllGuards ??
+                          () {},
+                      onRefresh: () async {
+                        _bloc.add(const DashboardRefreshed());
+                        await _bloc.stream.firstWhere(
+                          (next) =>
+                              next is! DashboardLoaded || !next.isRefreshing,
+                        );
+                      },
+                    ),
+                };
+              },
+            ),
           ),
         ),
       ),
@@ -191,19 +151,173 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 }
 
+class _DashboardBody extends StatelessWidget {
+  const _DashboardBody({
+    required this.snapshot,
+    required this.onNotifications,
+    required this.onMarkAttendance,
+    required this.onViewAllGuards,
+    required this.onAssignSite,
+    required this.onSeeAllTeam,
+    required this.onRefresh,
+  });
+
+  final DashboardSnapshot snapshot;
+  final VoidCallback onNotifications;
+  final VoidCallback onMarkAttendance;
+  final VoidCallback onViewAllGuards;
+  final VoidCallback onAssignSite;
+  final VoidCallback onSeeAllTeam;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final agent = snapshot.agent;
+    final agentName = agent.name.trim().isEmpty ? '—' : agent.name.trim();
+
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppResponsive.pagePaddingOf(context),
+          ),
+          child: DashboardHeader(
+            greeting: '${_greetingPrefix()}, Agent',
+            roleLabel: agentName,
+            agentId: 'AG-${agent.id}',
+            onNotifications: onNotifications,
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: onRefresh,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final pad = AppResponsive.pagePaddingOf(context);
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    pad,
+                    AppSpacing.md,
+                    pad,
+                    AppSpacing.xxl,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: AppResponsive.contentMaxWidthOf(context),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _KpiGrid(stats: snapshot.stats),
+                          if (snapshot.locationSummary.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            WeeklyAttendanceCard(
+                              labels: snapshot.locationSummary
+                                  .map(_shortLocationLabel)
+                                  .toList(),
+                              values: snapshot.locationSummary
+                                  .map((item) => item.present.toDouble())
+                                  .toList(),
+                              periodLabel: snapshot.date,
+                              onPeriodTap: () {},
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.lg),
+                          Text(
+                            'Quick Actions',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _QuickActionsRow(
+                            onMarkAttendance: onMarkAttendance,
+                            onViewAllGuards: onViewAllGuards,
+                            onAssignSite: onAssignSite,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  "Today's Team",
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: onSeeAllTeam,
+                                child: Text(
+                                  'See All',
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: AppSemanticColors.of(context).info,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          _TodaysTeamList(employees: snapshot.employeesToday),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _greetingPrefix() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return 'Good Morning';
+    }
+    if (hour < 17) {
+      return 'Good Afternoon';
+    }
+    return 'Good Evening';
+  }
+
+  static String _shortLocationLabel(DashboardLocationSummary item) {
+    final raw = item.workLocation.trim();
+    if (raw.length <= 10) {
+      return raw;
+    }
+    return '${raw.substring(0, 9)}…';
+  }
+}
+
 class _KpiGrid extends StatelessWidget {
-  const _KpiGrid();
+  const _KpiGrid({required this.stats});
+
+  final DashboardStats stats;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = AppSemanticColors.of(context);
     final cardHeight = AppResponsive.isCompact(context) ? 118.0 : 128.0;
+    final total = stats.totalEmployees;
+    final presentPct = total == 0
+        ? '0%'
+        : '${((stats.presentToday / total) * 100).round()}%';
+    final absentPct = total == 0
+        ? '0%'
+        : '${((stats.absentToday / total) * 100).toStringAsFixed(1)}%';
 
     final cards = <Widget>[
       KpiStatCard(
         title: 'Total Guards',
-        value: '42',
+        value: '${stats.totalEmployees}',
         backgroundColor: semantic.infoContainer,
         borderColor: semantic.info.withOpacity(0.28),
         valueColor: semantic.info,
@@ -215,12 +329,12 @@ class _KpiGrid extends StatelessWidget {
       ),
       KpiStatCard(
         title: 'Present Today',
-        value: '38',
+        value: '${stats.presentToday}',
         backgroundColor: semantic.successContainer,
         borderColor: semantic.success.withOpacity(0.28),
         valueColor: semantic.success,
         trailing: KpiBadge(
-          label: '90%',
+          label: presentPct,
           backgroundColor: semantic.success.withOpacity(0.16),
           foregroundColor: semantic.onSuccessContainer,
         ),
@@ -228,12 +342,12 @@ class _KpiGrid extends StatelessWidget {
       ),
       KpiStatCard(
         title: 'Absent Today',
-        value: '2',
+        value: '${stats.absentToday}',
         backgroundColor: theme.colorScheme.errorContainer,
         borderColor: theme.colorScheme.error.withOpacity(0.28),
         valueColor: theme.colorScheme.error,
         trailing: KpiBadge(
-          label: '2.5%',
+          label: absentPct,
           backgroundColor: theme.colorScheme.error.withOpacity(0.14),
           foregroundColor: theme.colorScheme.onErrorContainer,
         ),
@@ -241,7 +355,7 @@ class _KpiGrid extends StatelessWidget {
       ),
       KpiStatCard(
         title: 'Extra Hours',
-        value: '01:30',
+        value: _formatHours(stats.extraHoursToday),
         backgroundColor: semantic.infoContainer.withOpacity(0.7),
         borderColor: semantic.info.withOpacity(0.22),
         valueColor: semantic.info,
@@ -265,6 +379,13 @@ class _KpiGrid extends StatelessWidget {
       ),
       itemBuilder: (context, index) => cards[index],
     );
+  }
+
+  static String _formatHours(double hours) {
+    final totalMinutes = (hours * 60).round();
+    final hr = totalMinutes ~/ 60;
+    final min = totalMinutes % 60;
+    return '${hr.toString().padLeft(2, '0')}:${min.toString().padLeft(2, '0')}';
   }
 }
 
@@ -316,40 +437,41 @@ class _QuickActionsRow extends StatelessWidget {
 }
 
 class _TodaysTeamList extends StatelessWidget {
-  const _TodaysTeamList();
+  const _TodaysTeamList({required this.employees});
+
+  final List<DashboardEmployeeToday> employees;
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    if (employees.isEmpty) {
+      return const EmptyView(
+        message: 'No team members for today.',
+      );
+    }
+
+    return Column(
       children: [
-        TeamMemberTile(
-          name: 'Michael Smith',
-          subtitle: 'GS-102 • West Gate',
-          status: TeamMemberStatus.present,
-          onCall: _noop,
-          onView: _noop,
-        ),
-        SizedBox(height: AppSpacing.sm),
-        TeamMemberTile(
-          name: 'Sarah Jenkins',
-          subtitle: 'GS-088 • Lobby',
-          status: TeamMemberStatus.present,
-          onCall: _noop,
-          onView: _noop,
-        ),
-        SizedBox(height: AppSpacing.sm),
-        TeamMemberTile(
-          name: 'David Chen',
-          subtitle: 'GS-045 • Parking',
-          status: TeamMemberStatus.absent,
-          onCall: _noop,
-          onView: _noop,
-          viewEnabled: false,
-        ),
-        SizedBox(height: AppDimensions.iconMd),
+        for (var i = 0; i < employees.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.sm),
+          TeamMemberTile(
+            name: employees[i].name,
+            subtitle:
+                '${employees[i].id} • ${employees[i].workLocation ?? '—'}',
+            status: switch (employees[i].todayStatus) {
+              DashboardEmployeeTodayStatus.present => TeamMemberStatus.present,
+              DashboardEmployeeTodayStatus.absent => TeamMemberStatus.absent,
+              DashboardEmployeeTodayStatus.notMarked =>
+                TeamMemberStatus.absent,
+            },
+            avatarUrl: employees[i].photoUrl,
+            onCall: () {},
+            onView: () {},
+            viewEnabled:
+                employees[i].todayStatus != DashboardEmployeeTodayStatus.absent,
+          ),
+        ],
+        const SizedBox(height: AppDimensions.iconMd),
       ],
     );
   }
 }
-
-void _noop() {}

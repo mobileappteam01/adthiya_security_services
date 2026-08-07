@@ -13,6 +13,8 @@ final class AppConfig extends Equatable {
     required this.apiTimeout,
     required this.enableLogging,
     required this.enableCrashReporting,
+    required this.enableAddGuard,
+    required this.enableReports,
   });
 
   /// Builds the canonical config for [flavor].
@@ -21,10 +23,12 @@ final class AppConfig extends Equatable {
       AppFlavor.development => const AppConfig(
           flavor: AppFlavor.development,
           appName: 'Adithya Security (Dev)',
-          baseUrl: 'http://10.43.254.111:8000/api/v1/agent/',
+          baseUrl: 'https://prodemo.in/adithya/api/v1/agent/',
           apiTimeout: Duration(seconds: 60),
           enableLogging: true,
           enableCrashReporting: false,
+          enableAddGuard: false,
+          enableReports: false,
         ),
       AppFlavor.staging => const AppConfig(
           flavor: AppFlavor.staging,
@@ -33,6 +37,8 @@ final class AppConfig extends Equatable {
           apiTimeout: Duration(seconds: 45),
           enableLogging: true,
           enableCrashReporting: true,
+          enableAddGuard: false,
+          enableReports: false,
         ),
       AppFlavor.production => const AppConfig(
           flavor: AppFlavor.production,
@@ -41,6 +47,8 @@ final class AppConfig extends Equatable {
           apiTimeout: Duration(seconds: 30),
           enableLogging: false,
           enableCrashReporting: true,
+          enableAddGuard: false,
+          enableReports: false,
         ),
     };
   }
@@ -52,6 +60,12 @@ final class AppConfig extends Equatable {
   final bool enableLogging;
   final bool enableCrashReporting;
 
+  /// Whether the Add Guard FAB is available in the agent bottom nav.
+  final bool enableAddGuard;
+
+  /// Whether the Reports tab is available in the agent bottom nav.
+  final bool enableReports;
+
   @override
   List<Object?> get props => [
         flavor,
@@ -60,5 +74,7 @@ final class AppConfig extends Equatable {
         apiTimeout,
         enableLogging,
         enableCrashReporting,
+        enableAddGuard,
+        enableReports,
       ];
 }

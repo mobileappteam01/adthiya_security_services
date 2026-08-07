@@ -1,6 +1,8 @@
 import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/theme/app_theme.dart';
+import 'package:adithya_security_services/app/theme/app_theme_cubit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 /// Root application widget.
@@ -18,12 +20,17 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      debugShowCheckedModeBanner: false,
-      title: AppEnvironment.config.appName,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      routerConfig: routerConfig,
+    return BlocBuilder<AppThemeCubit, ThemeMode>(
+      builder: (context, themeMode) {
+        return MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          title: AppEnvironment.config.appName,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: themeMode,
+          routerConfig: routerConfig,
+        );
+      },
     );
   }
 }

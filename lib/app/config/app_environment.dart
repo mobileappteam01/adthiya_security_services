@@ -40,6 +40,8 @@ abstract final class AppEnvironment {
   /// Convenience mirrors of [AppConfig] flags.
   static bool get enableLogging => config.enableLogging;
   static bool get enableCrashReporting => config.enableCrashReporting;
+  static bool get enableAddGuard => config.enableAddGuard;
+  static bool get enableReports => config.enableReports;
   static String get baseUrl => config.baseUrl;
   static bool get isProduction => flavor == AppFlavor.production;
   static bool get isStaging => flavor == AppFlavor.staging;

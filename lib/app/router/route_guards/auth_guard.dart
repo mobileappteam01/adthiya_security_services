@@ -1,14 +1,12 @@
 import 'dart:async';
 
 import 'package:adithya_security_services/app/router/app_routes.dart';
+import 'package:adithya_security_services/core/storage/secure/secure_storage.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:injectable/injectable.dart';
 
 /// Port for authentication-aware route protection.
-///
-/// No session / login logic lives here. Concrete policies plug in later by
-/// replacing [DeferredAuthGuard] via DI.
 abstract interface class AuthGuard {
   /// Returns a redirect location when navigation must change; otherwise `null`.
   FutureOr<String?> redirect(BuildContext context, GoRouterState state);
@@ -17,16 +15,27 @@ abstract interface class AuthGuard {
   bool isPublicRoute(String location);
 }
 
-/// No-op auth guard used until authentication is implemented.
+/// Session-aware auth guard backed by SecureStorage access token.
 @LazySingleton(as: AuthGuard)
 class DeferredAuthGuard implements AuthGuard {
+  DeferredAuthGuard(this._secureStorage);
+
+  final SecureStorage _secureStorage;
+
   @override
-  FutureOr<String?> redirect(BuildContext context, GoRouterState state) {
-    // Extension point:
-    // 1. Resolve session / token state from SecureStorage / AuthRepository.
-    // 2. If unauthenticated and !isPublicRoute(state.matchedLocation),
-    //    return AppRoutes.login.
-    // 3. If authenticated and on login, return AppRoutes.dashboard.
+  FutureOr<String?> redirect(BuildContext context, GoRouterState state) async {
+    final token = await _secureStorage.readToken();
+    final authenticated = token != null && token.trim().isNotEmpty;
+    final location = state.matchedLocation;
+
+    if (!authenticated && !isPublicRoute(location)) {
+      return AppRoutes.login;
+    }
+
+    if (authenticated && location == AppRoutes.login) {
+      return AppRoutes.dashboard;
+    }
+
     return null;
   }
 

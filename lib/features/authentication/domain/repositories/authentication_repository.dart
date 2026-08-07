@@ -11,4 +11,12 @@ abstract interface class AuthenticationRepository {
 
   /// Revokes the current session and clears local credentials.
   Future<Result<void>> logout();
+
+  /// Whether a non-empty access token exists in SecureStorage.
+  Future<Result<bool>> hasActiveSession();
+
+  /// Returns the authenticated agent from memory, or LocalStorage when cold.
+  ///
+  /// Does not perform any network call.
+  Future<Result<AuthenticatedUser?>> getCurrentUser();
 }

@@ -14,10 +14,18 @@ abstract final class AppRoutes {
   static const String notifications = '/notifications';
   static const String profile = '/profile';
   static const String settings = '/settings';
+  static const String support = '/support';
+  static const String supportTickets = '/support/tickets';
+  static const String supportCreate = '/support/create';
+  static const String supportTicketDetail = '/support/tickets/:ticketId';
 
   /// Builds a concrete guard profile path for [guardId].
   static String guardProfilePath(String guardId) => '/guards/$guardId';
 
   /// Builds a concrete edit-guard path for [guardId].
   static String editGuardPath(String guardId) => '/guards/$guardId/edit';
+
+  /// Builds a concrete support ticket detail path for [ticketId].
+  static String supportTicketDetailPath(int ticketId) =>
+      '/support/tickets/$ticketId';
 }

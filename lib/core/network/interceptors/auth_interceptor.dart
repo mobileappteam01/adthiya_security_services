@@ -11,8 +11,9 @@ abstract interface class AuthTokenProvider {
   Future<String?> getAccessToken();
 }
 
-/// No-op provider used until authentication is implemented.
-@LazySingleton(as: AuthTokenProvider)
+/// No-op provider for tests / offline stubs.
+///
+/// Production binds [SecureStorageAuthTokenProvider] instead.
 class EmptyAuthTokenProvider implements AuthTokenProvider {
   @override
   Future<String?> getAccessToken() async => null;

@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,8 @@ import 'package:flutter/material.dart';
 enum AgentNavTab { home, guards, reports, profile }
 
 /// Bottom navigation with centered FAB matching the agent home chrome.
+///
+/// Add Guard (FAB) and Reports are gated by [AppConfig] feature flags.
 class AgentBottomNav extends StatelessWidget {
   const AgentBottomNav({
     required this.currentTab,
@@ -20,6 +23,63 @@ class AgentBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final enableAddGuard = AppEnvironment.enableAddGuard;
+    final enableReports = AppEnvironment.enableReports;
+
+    final navBar = Material(
+      color: theme.colorScheme.surface,
+      elevation: 8,
+      shadowColor: theme.colorScheme.shadow.withOpacity(0.12),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: AppDimensions.bottomNavHeight,
+          child: Row(
+            children: [
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.home_rounded,
+                  label: 'Home',
+                  selected: currentTab == AgentNavTab.home,
+                  onTap: () => onTabSelected(AgentNavTab.home),
+                ),
+              ),
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.groups_outlined,
+                  label: 'Guards',
+                  selected: currentTab == AgentNavTab.guards,
+                  onTap: () => onTabSelected(AgentNavTab.guards),
+                ),
+              ),
+              if (enableAddGuard)
+                const SizedBox(width: AppDimensions.buttonHeight),
+              if (enableReports)
+                Expanded(
+                  child: _NavItem(
+                    icon: Icons.assessment_outlined,
+                    label: 'Reports',
+                    selected: currentTab == AgentNavTab.reports,
+                    onTap: () => onTabSelected(AgentNavTab.reports),
+                  ),
+                ),
+              Expanded(
+                child: _NavItem(
+                  icon: Icons.person_outline,
+                  label: 'Profile',
+                  selected: currentTab == AgentNavTab.profile,
+                  onTap: () => onTabSelected(AgentNavTab.profile),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (!enableAddGuard) {
+      return navBar;
+    }
 
     return SizedBox(
       height: AppDimensions.bottomNavHeight + AppSpacing.xl,
@@ -27,54 +87,7 @@ class AgentBottomNav extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         clipBehavior: Clip.none,
         children: [
-          Material(
-            color: theme.colorScheme.surface,
-            elevation: 8,
-            shadowColor: theme.colorScheme.shadow.withOpacity(0.12),
-            child: SafeArea(
-              top: false,
-              child: SizedBox(
-                height: AppDimensions.bottomNavHeight,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _NavItem(
-                        icon: Icons.home_rounded,
-                        label: 'Home',
-                        selected: currentTab == AgentNavTab.home,
-                        onTap: () => onTabSelected(AgentNavTab.home),
-                      ),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        icon: Icons.groups_outlined,
-                        label: 'Guards',
-                        selected: currentTab == AgentNavTab.guards,
-                        onTap: () => onTabSelected(AgentNavTab.guards),
-                      ),
-                    ),
-                    const SizedBox(width: AppDimensions.buttonHeight),
-                    Expanded(
-                      child: _NavItem(
-                        icon: Icons.assessment_outlined,
-                        label: 'Reports',
-                        selected: currentTab == AgentNavTab.reports,
-                        onTap: () => onTabSelected(AgentNavTab.reports),
-                      ),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        icon: Icons.person_outline,
-                        label: 'Profile',
-                        selected: currentTab == AgentNavTab.profile,
-                        onTap: () => onTabSelected(AgentNavTab.profile),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          navBar,
           Positioned(
             top: 0,
             child: FloatingActionButton(

@@ -9,8 +9,8 @@ class ProfileHeaderCard extends StatelessWidget {
   const ProfileHeaderCard({
     required this.name,
     required this.agentId,
-    required this.guardsManaged,
-    required this.region,
+    required this.mobile,
+    required this.email,
     super.key,
     this.avatarUrl,
     this.isVerified = true,
@@ -18,8 +18,8 @@ class ProfileHeaderCard extends StatelessWidget {
 
   final String name;
   final String agentId;
-  final String guardsManaged;
-  final String region;
+  final String mobile;
+  final String email;
   final String? avatarUrl;
   final bool isVerified;
 
@@ -104,15 +104,15 @@ class ProfileHeaderCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatChip(
-                  label: 'GUARDS MANAGED',
-                  value: guardsManaged,
+                  label: 'MOBILE',
+                  value: mobile,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _StatChip(
-                  label: 'REGION',
-                  value: region,
+                  label: 'EMAIL',
+                  value: email,
                 ),
               ),
             ],
@@ -160,7 +160,9 @@ class _StatChip extends StatelessWidget {
           Text(
             value,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge?.copyWith(
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
               color: theme.colorScheme.onPrimary,
               fontWeight: FontWeight.w800,
             ),

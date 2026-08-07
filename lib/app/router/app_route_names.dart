@@ -14,4 +14,8 @@ abstract final class AppRouteNames {
   static const String notifications = 'notifications';
   static const String profile = 'profile';
   static const String settings = 'settings';
+  static const String support = 'support';
+  static const String supportTickets = 'supportTickets';
+  static const String supportCreate = 'supportCreate';
+  static const String supportTicketDetail = 'supportTicketDetail';
 }
