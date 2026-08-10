@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_semantic_colors.dart';
@@ -6,6 +7,7 @@ import 'package:adithya_security_services/core/utils/decimal_hours_duration.dart
 import 'package:adithya_security_services/features/guards/presentation/widgets/attendance_shift_selector.dart';
 import 'package:adithya_security_services/shared/widgets/app_card.dart';
 import 'package:adithya_security_services/shared/widgets/app_loader.dart';
+import 'package:adithya_security_services/shared/widgets/app_network_image.dart';
 import 'package:adithya_security_services/shared/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,9 +22,6 @@ class PersonnelCard extends StatefulWidget {
     required this.location,
     required this.shiftLabel,
     required this.status,
-    required this.onCall,
-    required this.onEdit,
-    required this.onDelete,
     required this.onViewProfile,
     super.key,
     this.avatarUrl,
@@ -44,9 +43,6 @@ class PersonnelCard extends StatefulWidget {
   final String location;
   final String shiftLabel;
   final PersonnelStatus status;
-  final VoidCallback onCall;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
   final VoidCallback onViewProfile;
   final String? avatarUrl;
 
@@ -143,52 +139,6 @@ class _PersonnelCardState extends State<PersonnelCard> {
     widget.onExtraHoursSubmitted!(total);
   }
 
-  Future<void> _showActionsSheet() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.phone_outlined),
-                title: const Text('Call'),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  widget.onCall();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit'),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  widget.onEdit();
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.delete_outline,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                title: Text(
-                  'Delete',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  widget.onDelete();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -209,13 +159,11 @@ class _PersonnelCardState extends State<PersonnelCard> {
           ),
           child: Material(
             color: theme.colorScheme.surface,
-            child: InkWell(
-              onLongPress: _showActionsSheet,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -226,8 +174,8 @@ class _PersonnelCardState extends State<PersonnelCard> {
                                   width: avatarSize,
                                   height: avatarSize,
                                   child: widget.avatarUrl != null
-                                      ? Image.network(
-                                          widget.avatarUrl!,
+                                      ? AppNetworkImage(
+                                          url: widget.avatarUrl!,
                                           fit: BoxFit.cover,
                                         )
                                       : ColoredBox(
@@ -279,14 +227,6 @@ class _PersonnelCardState extends State<PersonnelCard> {
                                   ],
                                 ),
                               ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: _showActionsSheet,
-                                icon: Icon(
-                                  Icons.more_vert_rounded,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: AppSpacing.md),
@@ -308,25 +248,29 @@ class _PersonnelCardState extends State<PersonnelCard> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Expanded(
-                                child: _ExtraHoursFields(
-                                  hoursController: _hoursController,
-                                  minutesController: _minutesController,
-                                  enabled: !widget.isOvertimeLoading,
-                                  onChanged: () {
-                                    if (_localValidationError != null) {
-                                      setState(
-                                        () => _localValidationError = null,
-                                      );
-                                    } else {
-                                      setState(() {});
-                                    }
-                                  },
-                                  onSubmitted: _submitExtraHours,
+                              if (AppEnvironment.enableExtraHours) ...[
+                                Expanded(
+                                  child: _ExtraHoursFields(
+                                    hoursController: _hoursController,
+                                    minutesController: _minutesController,
+                                    enabled: !widget.isOvertimeLoading,
+                                    onChanged: () {
+                                      if (_localValidationError != null) {
+                                        setState(
+                                          () => _localValidationError = null,
+                                        );
+                                      } else {
+                                        setState(() {});
+                                      }
+                                    },
+                                    onSubmitted: _submitExtraHours,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              if (widget.isOvertimeLoading)
+                                const SizedBox(width: AppSpacing.sm),
+                              ] else
+                                const Spacer(),
+                              if (widget.isOvertimeLoading &&
+                                  AppEnvironment.enableExtraHours)
                                 const SizedBox(
                                   width: AppDimensions.buttonMinWidth,
                                   height: AppDimensions.buttonHeight -
@@ -347,18 +291,18 @@ class _PersonnelCardState extends State<PersonnelCard> {
                                 ),
                             ],
                           ),
-                    if (_localValidationError != null ||
-                        widget.errorMessage != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        _localValidationError ?? widget.errorMessage!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                          if (AppEnvironment.enableExtraHours &&
+                              (_localValidationError != null ||
+                                  widget.errorMessage != null)) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              _localValidationError ?? widget.errorMessage!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        ],
               ),
             ),
           ),

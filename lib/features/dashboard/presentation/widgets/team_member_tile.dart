@@ -2,6 +2,7 @@ import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_semantic_colors.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
+import 'package:adithya_security_services/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 
 enum TeamMemberStatus { present, absent }
@@ -55,7 +56,7 @@ class TeamMemberTile extends StatelessWidget {
                     width: AppDimensions.iconLg + AppSpacing.md,
                     height: AppDimensions.iconLg + AppSpacing.md,
                     child: avatarUrl != null
-                        ? Image.network(avatarUrl!, fit: BoxFit.cover)
+                        ? AppNetworkImage(url: avatarUrl!, fit: BoxFit.cover)
                         : ColoredBox(
                             color: theme.colorScheme.surfaceContainerHighest,
                             child: Icon(

@@ -1,6 +1,7 @@
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
+import 'package:adithya_security_services/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 
 /// Top agent greeting header for the home dashboard.
@@ -36,14 +37,19 @@ class DashboardHeader extends StatelessWidget {
             child: CircleAvatar(
               radius: AppDimensions.iconLg / 1.4,
               backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              backgroundImage:
-                  avatarUrl != null ? NetworkImage(avatarUrl!) : null,
               child: avatarUrl == null
                   ? Icon(
                       Icons.person,
                       color: theme.colorScheme.onSurfaceVariant,
                     )
-                  : null,
+                  : ClipOval(
+                      child: SizedBox.expand(
+                        child: AppNetworkImage(
+                          url: avatarUrl!,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),

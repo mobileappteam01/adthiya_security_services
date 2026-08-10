@@ -46,6 +46,28 @@ import 'package:adithya_security_services/core/storage/secure/flutter_secure_sto
     as _i36;
 import 'package:adithya_security_services/core/storage/secure/secure_storage.dart'
     as _i183;
+import 'package:adithya_security_services/features/app_update/data/datasources/app_update_remote_datasource.dart'
+    as _i812;
+import 'package:adithya_security_services/features/app_update/data/datasources/app_update_remote_datasource_impl.dart'
+    as _i244;
+import 'package:adithya_security_services/features/app_update/data/repositories/app_update_repository_impl.dart'
+    as _i492;
+import 'package:adithya_security_services/features/app_update/data/services/device_app_platform_provider.dart'
+    as _i999;
+import 'package:adithya_security_services/features/app_update/data/services/package_info_app_version_provider.dart'
+    as _i857;
+import 'package:adithya_security_services/features/app_update/domain/repositories/app_update_repository.dart'
+    as _i529;
+import 'package:adithya_security_services/features/app_update/domain/services/app_platform_provider.dart'
+    as _i518;
+import 'package:adithya_security_services/features/app_update/domain/services/app_version_provider.dart'
+    as _i143;
+import 'package:adithya_security_services/features/app_update/domain/usecases/evaluate_app_update_use_case.dart'
+    as _i84;
+import 'package:adithya_security_services/features/app_update/domain/usecases/get_app_update_use_case.dart'
+    as _i439;
+import 'package:adithya_security_services/features/app_update/presentation/bloc/app_update_bloc.dart'
+    as _i998;
 import 'package:adithya_security_services/features/authentication/data/datasources/authentication_remote_datasource.dart'
     as _i142;
 import 'package:adithya_security_services/features/authentication/data/datasources/authentication_remote_datasource_impl.dart'
@@ -161,8 +183,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i860.RetryInterceptor>(() => _i860.RetryInterceptor());
     gh.lazySingleton<_i106.ExceptionMapper>(() => _i106.ExceptionMapper());
     gh.lazySingleton<_i163.AppRouteObserver>(() => _i163.AppRouteObserver());
+    gh.lazySingleton<_i518.AppPlatformProvider>(
+        () => _i999.DeviceAppPlatformProvider());
     gh.lazySingleton<_i648.SplashGuard>(() => _i648.DeferredSplashGuard());
     gh.lazySingleton<_i454.NetworkInfo>(() => _i454.DeferredNetworkInfo());
+    gh.lazySingleton<_i143.AppVersionProvider>(
+        () => _i857.PackageInfoAppVersionProvider());
     gh.lazySingleton<_i929.LocalStorage>(
         () => _i128.HiveStorage(gh<_i979.HiveInterface>()));
     gh.lazySingleton<_i183.SecureStorage>(() =>
@@ -210,14 +236,27 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i298.SupportTicketsRemoteDataSourceImpl(gh<_i284.DioClient>()));
     gh.lazySingleton<_i142.AuthenticationRemoteDataSource>(
         () => _i268.AuthenticationRemoteDataSourceImpl(gh<_i284.DioClient>()));
-    gh.lazySingleton<_i682.EmployeeRemoteDataSource>(
-        () => _i654.EmployeeRemoteDataSourceImpl(gh<_i284.DioClient>()));
     gh.factory<_i445.GetDashboardUseCase>(
         () => _i445.GetDashboardUseCase(gh<_i224.DashboardRepository>()));
     gh.lazySingleton<_i911.GuardsRepository>(() => _i798.GuardsRepositoryImpl(
           gh<_i222.GuardsRemoteDataSource>(),
           gh<_i106.ExceptionMapper>(),
         ));
+    gh.lazySingleton<_i812.AppUpdateRemoteDataSource>(
+        () => _i244.AppUpdateRemoteDataSourceImpl(
+              gh<_i284.DioClient>(),
+              gh<_i53.AppConfig>(),
+            ));
+    gh.lazySingleton<_i529.AppUpdateRepository>(
+        () => _i492.AppUpdateRepositoryImpl(
+              gh<_i812.AppUpdateRemoteDataSource>(),
+              gh<_i106.ExceptionMapper>(),
+            ));
+    gh.lazySingleton<_i682.EmployeeRemoteDataSource>(
+        () => _i654.EmployeeRemoteDataSourceImpl(
+              gh<_i284.DioClient>(),
+              gh<_i53.AppConfig>(),
+            ));
     gh.lazySingleton<_i180.SupportTicketsRepository>(
         () => _i250.SupportTicketsRepositoryImpl(
               gh<_i928.SupportTicketsRemoteDataSource>(),
@@ -230,14 +269,16 @@ extension GetItInjectableX on _i174.GetIt {
               gh<_i929.LocalStorage>(),
               gh<_i106.ExceptionMapper>(),
             ));
-    gh.factory<_i307.LoginUseCase>(
-        () => _i307.LoginUseCase(gh<_i41.AuthenticationRepository>()));
+    gh.factory<_i439.GetAppUpdateUseCase>(
+        () => _i439.GetAppUpdateUseCase(gh<_i529.AppUpdateRepository>()));
     gh.factory<_i1031.CheckAuthSessionUseCase>(() =>
         _i1031.CheckAuthSessionUseCase(gh<_i41.AuthenticationRepository>()));
     gh.factory<_i84.LogoutUseCase>(
         () => _i84.LogoutUseCase(gh<_i41.AuthenticationRepository>()));
     gh.factory<_i396.GetCurrentUserUseCase>(
         () => _i396.GetCurrentUserUseCase(gh<_i41.AuthenticationRepository>()));
+    gh.factory<_i307.LoginUseCase>(
+        () => _i307.LoginUseCase(gh<_i41.AuthenticationRepository>()));
     gh.lazySingleton<_i794.EmployeeRepository>(
         () => _i799.EmployeeRepositoryImpl(
               gh<_i682.EmployeeRemoteDataSource>(),
@@ -275,10 +316,18 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.factory<_i466.CreateSupportTicketBloc>(() =>
         _i466.CreateSupportTicketBloc(gh<_i604.CreateSupportTicketUseCase>()));
+    gh.factory<_i84.EvaluateAppUpdateUseCase>(
+        () => _i84.EvaluateAppUpdateUseCase(
+              gh<_i529.AppUpdateRepository>(),
+              gh<_i143.AppVersionProvider>(),
+              gh<_i518.AppPlatformProvider>(),
+            ));
     gh.factory<_i914.GetEmployeesUseCase>(
         () => _i914.GetEmployeesUseCase(gh<_i794.EmployeeRepository>()));
     gh.factory<_i344.EmployeeBloc>(
         () => _i344.EmployeeBloc(gh<_i914.GetEmployeesUseCase>()));
+    gh.factory<_i998.AppUpdateBloc>(
+        () => _i998.AppUpdateBloc(gh<_i84.EvaluateAppUpdateUseCase>()));
     gh.factory<_i905.SupportTicketDetailBloc>(
         () => _i905.SupportTicketDetailBloc(
               gh<_i372.GetSupportTicketDetailUseCase>(),

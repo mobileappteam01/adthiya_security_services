@@ -42,7 +42,9 @@ abstract final class AppEnvironment {
   static bool get enableCrashReporting => config.enableCrashReporting;
   static bool get enableAddGuard => config.enableAddGuard;
   static bool get enableReports => config.enableReports;
+  static bool get enableExtraHours => config.enableExtraHours;
   static String get baseUrl => config.baseUrl;
+  static String get storageBaseUrl => config.storageBaseUrl;
   static bool get isProduction => flavor == AppFlavor.production;
   static bool get isStaging => flavor == AppFlavor.staging;
   static bool get isDevelopment => flavor == AppFlavor.development;

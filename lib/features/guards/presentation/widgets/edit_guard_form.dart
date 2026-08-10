@@ -2,6 +2,7 @@ import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
 import 'package:adithya_security_services/shared/widgets/app_card.dart';
+import 'package:adithya_security_services/shared/widgets/app_network_image.dart';
 import 'package:adithya_security_services/shared/widgets/app_text_field.dart';
 import 'package:adithya_security_services/shared/widgets/primary_button.dart';
 import 'package:flutter/material.dart';
@@ -121,8 +122,8 @@ class _EditGuardFormState extends State<EditGuardForm> {
                         ),
                         child: ClipOval(
                           child: widget.avatarUrl != null
-                              ? Image.network(
-                                  widget.avatarUrl!,
+                              ? AppNetworkImage(
+                                  url: widget.avatarUrl!,
                                   fit: BoxFit.cover,
                                 )
                               : ColoredBox(

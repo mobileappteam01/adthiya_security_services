@@ -1,7 +1,9 @@
+import 'package:adithya_security_services/app/config/app_config.dart';
 import 'package:adithya_security_services/core/error/exceptions/network_exception.dart';
 import 'package:adithya_security_services/core/error/exceptions/unauthorized_exception.dart';
 import 'package:adithya_security_services/core/error/exceptions/unknown_exception.dart';
 import 'package:adithya_security_services/core/network/dio_client.dart';
+import 'package:adithya_security_services/core/utils/media_url_resolver.dart';
 import 'package:adithya_security_services/features/employees/data/datasources/employee_remote_datasource.dart';
 import 'package:adithya_security_services/features/employees/data/models/employees_list_response_model.dart';
 import 'package:dio/dio.dart';
@@ -14,9 +16,10 @@ abstract final class EmployeeApiPaths {
 
 @LazySingleton(as: EmployeeRemoteDataSource)
 class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
-  EmployeeRemoteDataSourceImpl(this._dioClient);
+  EmployeeRemoteDataSourceImpl(this._dioClient, this._appConfig);
 
   final DioClient _dioClient;
+  final AppConfig _appConfig;
 
   @override
   Future<EmployeesListResponseModel> getEmployees({
@@ -38,6 +41,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
         response.data,
         requestedPage: page,
         requestedPerPage: perPage,
+        resolvePhotoUrl: _resolveMediaUrl,
       );
     } on DioException catch (error) {
       throw _mapDioException(error);
@@ -48,6 +52,13 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
         cause: error,
       );
     }
+  }
+
+  String? _resolveMediaUrl(String? path) {
+    return MediaUrlResolver.resolve(
+      path,
+      storageBaseUrl: _appConfig.storageBaseUrl,
+    );
   }
 
   Never _mapDioException(DioException error) {

@@ -23,7 +23,10 @@ final class GuardEmployeeModel extends Equatable {
     this.overtimeHours,
   });
 
-  factory GuardEmployeeModel.fromJson(Map<String, dynamic> json) {
+  factory GuardEmployeeModel.fromJson(
+    Map<String, dynamic> json, {
+    String? Function(String?)? resolvePhotoUrl,
+  }) {
     final attendance = _parseAttendance(json['attendance']);
     final todayIso = _todayIsoDate();
     // List endpoint returns today's attendance only; fall back to first row.
@@ -73,6 +76,16 @@ final class GuardEmployeeModel extends Equatable {
         : (hasOvertimeFlag ??
             (overtimeHours != null && overtimeHours > 0));
 
+    final rawPhoto = _readOptionalString(
+      json['photo_url'] ??
+          json['photo'] ??
+          json['avatar'] ??
+          json['avatar_url'] ??
+          json['image'],
+    );
+    final resolvedPhoto =
+        resolvePhotoUrl != null ? resolvePhotoUrl(rawPhoto) : rawPhoto;
+
     return GuardEmployeeModel(
       id: _readInt(json['id']),
       name: _readString(
@@ -86,13 +99,7 @@ final class GuardEmployeeModel extends Equatable {
             json['guard_id'],
       ),
       mobile: _readOptionalString(json['mobile'] ?? json['phone']),
-      photoUrl: _readOptionalString(
-        json['photo_url'] ??
-            json['photo'] ??
-            json['avatar'] ??
-            json['avatar_url'] ??
-            json['image'],
-      ),
+      photoUrl: resolvedPhoto,
       workLocation: _readOptionalString(
         json['work_location'] ??
             json['location'] ??

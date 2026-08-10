@@ -1,4 +1,4 @@
-# Sai Securities — Agent Mobile API Specification
+# Adithya Security — Agent Mobile API Specification
 
 
 API contract for the Agent mobile application (Flutter). All endpoints are under the `/api/v1/agent` prefix.
@@ -18,7 +18,7 @@ API contract for the Agent mobile application (Flutter). All endpoints are under
 **Examples:**
 - Local (XAMPP): `http://192.168.x.x/Adithya-Security-Services/public/api/v1/agent`
 - Android emulator → host machine: `http://10.0.2.2/Adithya-Security-Services/public/api/v1/agent`
-- Production: `https://your-domain.com/api/v1/agent`
+- Production: `https://prodemo.in/adithya/api/v1/agent`
 
 
 **Headers (all requests):**
@@ -43,18 +43,20 @@ Authorization: Bearer {token}
 | # | Method | Endpoint | Auth | Description |
 |---|--------|----------|------|-------------|
 | 1 | `POST` | `/login` | No | Agent login → returns token |
-| 2 | `POST` | `/logout` | Yes | Revoke current token |
-| 3 | `GET` | `/dashboard` | Yes | Agent dashboard stats for today |
-| 4 | `GET` | `/employees` | Yes | List assigned active employees |
-| 5 | `GET` | `/employees/{id}` | Yes | Employee detail + last 30 days attendance |
-| 6 | `POST` | `/employees/{id}/attendance` | Yes | Mark Present/Absent |
-| 7 | `PUT` | `/employees/{id}/attendance/{date}` | Yes | Update attendance for a date |
-| 8 | `POST` | `/employees/{id}/overtime` | Yes | Log extra hours |
-| 9 | `PUT` | `/employees/{id}/overtime/{date}` | Yes | Update extra hours |
-| 10 | `GET` | `/tickets` | Yes | List own support tickets |
-| 11 | `POST` | `/tickets` | Yes | Create a support ticket |
-| 12 | `GET` | `/tickets/{id}` | Yes | Ticket detail + message thread |
-| 13 | `POST` | `/tickets/{id}/messages` | Yes | Reply on an open ticket |
+| 2 | `GET` | `/app-update` | No | App version / force-update config |
+| 3 | `POST` | `/logout` | Yes | Revoke current token |
+| 4 | `GET` | `/dashboard` | Yes | Agent dashboard stats for today |
+| 5 | `GET` | `/employees` | Yes | List assigned active employees |
+| 6 | `GET` | `/employees/{id}` | Yes | Employee detail + last 30 days attendance |
+| 7 | `POST` | `/employees/{id}/attendance` | Yes | Mark Present/Absent (with shift) |
+| 8 | `PUT` | `/employees/{id}/attendance/{date}` | Yes | Update attendance for a date |
+| 9 | `GET` | `/tickets` | Yes | List own support tickets |
+| 10 | `POST` | `/tickets` | Yes | Create a support ticket |
+| 11 | `GET` | `/tickets/{id}` | Yes | Ticket detail + message thread |
+| 12 | `POST` | `/tickets/{id}/messages` | Yes | Reply on an open ticket |
+
+
+> **Removed (do not call):** overtime / extra-hours endpoints. Salary is **shift-based** only (`day` / `night` / `both`).
 
 
 ---
@@ -120,7 +122,78 @@ Authorization: Bearer {token}
 ---
 
 
-## 2. Logout
+## 2. App Update Check
+
+
+**`GET /api/v1/agent/app-update`**
+
+
+Public endpoint (no auth). Returns the current force-update / store-link config managed from Admin → App Update.
+
+
+### Query Parameters
+
+
+| Param | Type | Required | Notes |
+|-------|------|----------|-------|
+| `platform` | string | No | `android` or `ios` — filters `applies_to_platform` and preferred `store_url` |
+
+
+### Example
+
+
+```
+GET /api/v1/agent/app-update?platform=android
+```
+
+
+### Success Response `200`
+
+
+```json
+{
+  "success": true,
+  "data": {
+    "image": "/storage/app-updates/banner.jpg",
+    "title": "New version available",
+    "description": "Please update for the latest attendance and shift features.",
+    "version": "1.2.0",
+    "force_update": false,
+    "update_to": "both",
+    "applies_to_platform": true,
+    "store_url": "https://play.google.com/store/apps/details?id=com.example",
+    "android_link": "https://play.google.com/store/apps/details?id=com.example",
+    "ios_link": "https://apps.apple.com/app/id000000",
+    "submit_text": "Update Now",
+    "ignore_text": "Later"
+  }
+}
+```
+
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `image` | string \| null | Relative path; prefix with server base URL (same as `photo_url`) |
+| `title` | string | Dialog title |
+| `description` | string | Dialog body text |
+| `version` | string | Latest version from admin — compare with the app build version |
+| `force_update` | boolean | If `true`, hide/disable ignore and block the app until update |
+| `update_to` | string | `android`, `ios`, or `both` |
+| `applies_to_platform` | boolean | Whether this update applies to the requested `platform` |
+| `store_url` | string \| null | Preferred store link for the requested platform (Android link if no platform; else iOS if Android empty) |
+| `android_link` | string \| null | Android store / market URI |
+| `ios_link` | string \| null | iOS App Store URL |
+| `submit_text` | string | Primary button label (e.g. Update Now) |
+| `ignore_text` | string | Secondary button label (e.g. Later) |
+
+
+**Client tip:** Call on app launch. Show the dialog when the app version is below `data.version` and `applies_to_platform` is true. If `force_update` is also true, use a non-dismissible dialog and open `store_url` on submit.
+
+
+---
+
+
+## 3. Logout
 
 
 **`POST /api/v1/agent/logout`**
@@ -148,7 +221,7 @@ Authorization: Bearer {token}
 ---
 
 
-## 3. Dashboard
+## 4. Dashboard
 
 
 **`GET /api/v1/agent/dashboard`**
@@ -176,7 +249,6 @@ Returns today's operational snapshot for the authenticated agent (scoped to thei
       "present_today": 7,
       "absent_today": 1,
       "not_marked_today": 2,
-      "extra_hours_today": 4.5,
       "attendance_coverage_percent": 80.0
     },
     "location_summary": [
@@ -218,7 +290,6 @@ Returns today's operational snapshot for the authenticated agent (scoped to thei
 | `stats.present_today` | integer | Marked Present today |
 | `stats.absent_today` | integer | Marked Absent today |
 | `stats.not_marked_today` | integer | Not yet marked today |
-| `stats.extra_hours_today` | float | Total overtime hours logged today |
 | `stats.attendance_coverage_percent` | float | `(present + absent) / total * 100` |
 | `location_summary` | array | Attendance breakdown by work location |
 | `employees_today` | array | All assigned employees with today's status |
@@ -238,7 +309,7 @@ Returns today's operational snapshot for the authenticated agent (scoped to thei
 ---
 
 
-## 4. List Assigned Employees
+## 5. List Assigned Employees
 
 
 **`GET /api/v1/agent/employees`**
@@ -260,10 +331,9 @@ Returns only **active** employees assigned to the authenticated agent.
       "mobile": "9000000001",
       "work_location": "Gate A - Tech Park",
       "daily_salary": 500.0,
-      "extra_hour_rate": 75.0,
       "photo_url": "/storage/employees/photos/xxx.jpg",
       "attendance": [
-        { "date": "2026-08-04", "status": "present", "shift": "day", "extra_hours": 2.5 }
+        { "date": "2026-08-04", "status": "present", "shift": "day" }
       ]
     }
   ]
@@ -277,20 +347,18 @@ Returns only **active** employees assigned to the authenticated agent.
 | `name` | string | Full name |
 | `mobile` | string | Contact number |
 | `work_location` | string | Deployment site |
-| `daily_salary` | float | Daily rate in INR |
-| `extra_hour_rate` | float | Overtime rate per hour in INR |
+| `daily_salary` | float | Pay **per shift** in INR (`both` = 2×) |
 | `photo_url` | string \| null | Relative path; prefix with server base URL |
 | `attendance` | array | Today's attendance only (empty if not marked) |
 | `attendance[].date` | string | `Y-m-d` format |
 | `attendance[].status` | string | `present` or `absent` |
 | `attendance[].shift` | string \| null | `day`, `night`, or `both` when present; `null` when absent |
-| `attendance[].extra_hours` | float | Overtime hours logged for that date |
 
 
 ---
 
 
-## 5. Employee Detail
+## 6. Employee Detail
 
 
 **`GET /api/v1/agent/employees/{id}`**
@@ -308,12 +376,11 @@ Returns only **active** employees assigned to the authenticated agent.
     "mobile": "9000000001",
     "work_location": "Gate A - Tech Park",
     "daily_salary": 500.0,
-    "extra_hour_rate": 75.0,
     "photo_url": "/storage/employees/photos/xxx.jpg",
     "address": "Bangalore",
     "attendance": [
-      { "date": "2026-07-29", "status": "present", "shift": "day", "extra_hours": 2.5 },
-      { "date": "2026-07-28", "status": "absent", "shift": null, "extra_hours": 0 }
+      { "date": "2026-07-29", "status": "present", "shift": "day" },
+      { "date": "2026-07-28", "status": "absent", "shift": null }
     ]
   }
 }
@@ -326,7 +393,6 @@ Returns only **active** employees assigned to the authenticated agent.
 | `attendance[].date` | string | `Y-m-d` format |
 | `attendance[].status` | string | `present` or `absent` |
 | `attendance[].shift` | string \| null | `day`, `night`, or `both` when present; `null` when absent |
-| `attendance[].extra_hours` | float | Overtime hours logged for that date |
 
 
 ### Error Response `404`
@@ -346,7 +412,7 @@ Returned when employee is not assigned to this agent, is inactive, or does not e
 ---
 
 
-## 6. Mark Attendance
+## 7. Mark Attendance
 
 
 **`POST /api/v1/agent/employees/{id}/attendance`**
@@ -395,7 +461,7 @@ Creates or updates attendance for the given date (upsert).
 
 | Status | Message / Condition |
 |--------|-------------------|
-| `404` | Employee not found (not assigned or inactive) |
+| `404` | Employee not found (not assigned or inactive) — see detailed body below |
 | `422` | `shift` is required when status is `present` |
 | `422` | Cannot mark attendance for a future date |
 | `422` | Attendance can only be marked for today and up to {N} past day(s) |
@@ -403,10 +469,39 @@ Creates or updates attendance for the given date (upsert).
 | `500` | Failed to mark attendance |
 
 
+**404 detail examples:**
+
+
+```json
+{
+  "success": false,
+  "message": "Employee not found. This employee is not assigned to your account.",
+  "errors": {
+    "employee_id": 13,
+    "employee_agent_id": 2,
+    "authenticated_agent_id": 1,
+    "reason": "not_assigned"
+  }
+}
+```
+
+
+```json
+{
+  "success": false,
+  "message": "Employee not found. This employee account is inactive.",
+  "errors": {
+    "employee_id": 13,
+    "reason": "inactive"
+  }
+}
+```
+
+
 ---
 
 
-## 7. Update Attendance
+## 8. Update Attendance
 
 
 **`PUT /api/v1/agent/employees/{id}/attendance/{date}`**
@@ -459,7 +554,7 @@ Creates or updates attendance for the given date (upsert).
 
 | Status | Condition |
 |--------|-----------|
-| `404` | Employee not found, or no attendance record for this date |
+| `404` | Employee not found / inactive / not assigned, or no attendance record for this date |
 | `422` | `shift` is required when status is `present` |
 | `422` | Date outside allowed backdate window |
 | `422` | Salary period finalized |
@@ -468,117 +563,7 @@ Creates or updates attendance for the given date (upsert).
 ---
 
 
-## 8. Log Overtime (Extra Hours)
-
-
-**`POST /api/v1/agent/employees/{id}/overtime`**
-
-
-Creates or updates overtime for the given date (upsert). **Requires employee to be marked Present on that date.**
-
-
-### Request Body
-
-
-```json
-{
-  "date": "2026-07-29",
-  "hours": 2.5
-}
-```
-
-
-| Field | Type | Required | Rules |
-|-------|------|----------|-------|
-| `date` | string | Yes | Format: `Y-m-d` |
-| `hours` | number | Yes | Min `0.25`, max `24` |
-
-
-### Success Response `200`
-
-
-```json
-{
-  "success": true,
-  "message": "Overtime logged successfully.",
-  "data": {
-    "date": "2026-07-29",
-    "hours": 2.5
-  }
-}
-```
-
-
-### Error Responses
-
-
-| Status | Message / Condition |
-|--------|-------------------|
-| `404` | Employee not found |
-| `422` | Cannot log overtime for a future date |
-| `422` | Overtime can only be logged for today and up to {N} past day(s) |
-| `422` | Overtime can only be logged on days the employee is marked Present |
-| `422` | The salary period for this date is already finalized |
-| `500` | Failed to log overtime |
-
-
----
-
-
-## 9. Update Overtime
-
-
-**`PUT /api/v1/agent/employees/{id}/overtime/{date}`**
-
-
-### Path Parameters
-
-
-| Parameter | Format | Example |
-|-----------|--------|---------|
-| `id` | integer | `12` |
-| `date` | `Y-m-d` | `2026-07-29` |
-
-
-### Request Body
-
-
-```json
-{
-  "hours": 3.0
-}
-```
-
-
-### Success Response `200`
-
-
-```json
-{
-  "success": true,
-  "message": "Overtime updated.",
-  "data": {
-    "date": "2026-07-29",
-    "hours": 3.0
-  }
-}
-```
-
-
-### Error Responses
-
-
-| Status | Condition |
-|--------|-----------|
-| `404` | Employee not found, or no overtime entry for this date |
-| `422` | Date outside allowed backdate window |
-| `422` | Employee not Present on that date |
-
-
----
-
-
-## 10. List Support Tickets
+## 9. List Support Tickets
 
 
 **`GET /api/v1/agent/tickets`**
@@ -615,20 +600,17 @@ Returns tickets created by the authenticated agent (newest activity first).
 | Field | Type | Notes |
 |-------|------|-------|
 | `status` | string | `open` or `closed` |
-| `latest_message` | object \| null | Preview of the most recent message |
+| `latest_message` | object \| null | Truncated preview of the newest message |
 | `latest_message.sender_type` | string | `agent` or `admin` |
 
 
 ---
 
 
-## 11. Create Support Ticket
+## 10. Create Support Ticket
 
 
 **`POST /api/v1/agent/tickets`**
-
-
-Creates a ticket and stores the first message in one step.
 
 
 ### Request Body
@@ -637,7 +619,7 @@ Creates a ticket and stores the first message in one step.
 ```json
 {
   "subject": "Attendance not syncing",
-  "message": "I marked present for Suresh but it is not showing."
+  "message": "Gate A records are not updating after marking Present."
 }
 ```
 
@@ -645,7 +627,7 @@ Creates a ticket and stores the first message in one step.
 | Field | Type | Required | Rules |
 |-------|------|----------|-------|
 | `subject` | string | Yes | Max 200 characters |
-| `message` | string | Yes | Max 5000 characters |
+| `message` | string | Yes | Max 5000 characters (first message in the thread) |
 
 
 ### Success Response `201`
@@ -665,7 +647,7 @@ Creates a ticket and stores the first message in one step.
     "messages": [
       {
         "id": 1,
-        "body": "I marked present for Suresh but it is not showing.",
+        "body": "Gate A records are not updating after marking Present.",
         "sender_type": "agent",
         "sender_name": "Agent One",
         "created_at": "2026-08-04T10:00:00+05:30"
@@ -679,13 +661,13 @@ Creates a ticket and stores the first message in one step.
 ---
 
 
-## 12. Get Support Ticket Detail
+## 11. Get Support Ticket Detail
 
 
 **`GET /api/v1/agent/tickets/{id}`**
 
 
-Returns the full message thread. Only the ticket owner can access it.
+Returns full ticket + message thread. Only the owning agent can access it.
 
 
 ### Success Response `200`
@@ -704,16 +686,16 @@ Returns the full message thread. Only the ticket owner can access it.
     "messages": [
       {
         "id": 1,
-        "body": "I marked present for Suresh but it is not showing.",
+        "body": "Gate A records are not updating.",
         "sender_type": "agent",
         "sender_name": "Agent One",
         "created_at": "2026-08-04T10:00:00+05:30"
       },
       {
         "id": 2,
-        "body": "Please check Gate A records and retry.",
+        "body": "We are checking — please retry in 10 minutes.",
         "sender_type": "admin",
-        "sender_name": "Super Admin",
+        "sender_name": "Admin",
         "created_at": "2026-08-04T11:20:00+05:30"
       }
     ]
@@ -722,24 +704,33 @@ Returns the full message thread. Only the ticket owner can access it.
 ```
 
 
-### Error Responses
+### Error Response `404`
 
 
-| Status | Condition |
-|--------|-----------|
-| `404` | Ticket not found or owned by another agent |
+```json
+{
+  "success": false,
+  "message": "Ticket not found. This ticket does not belong to your account.",
+  "errors": {
+    "ticket_id": 1,
+    "ticket_agent_id": 2,
+    "authenticated_agent_id": 1,
+    "reason": "not_assigned"
+  }
+}
+```
+
+
+Also returned as plain `"Ticket not found."` when the ticket id does not exist.
 
 
 ---
 
 
-## 13. Reply to Support Ticket
+## 12. Reply to Support Ticket
 
 
 **`POST /api/v1/agent/tickets/{id}/messages`**
-
-
-Adds an agent reply. **Closed tickets cannot accept new messages.**
 
 
 ### Request Body
@@ -747,7 +738,7 @@ Adds an agent reply. **Closed tickets cannot accept new messages.**
 
 ```json
 {
-  "message": "Retried and it is still missing."
+  "message": "Still not working after retry."
 }
 ```
 
@@ -765,10 +756,10 @@ Adds an agent reply. **Closed tickets cannot accept new messages.**
   "success": true,
   "message": "Reply sent.",
   "data": {
-    "ticket": { "...": "full ticket with messages" },
+    "ticket": { "...full ticket detail..." },
     "message": {
       "id": 3,
-      "body": "Retried and it is still missing.",
+      "body": "Still not working after retry.",
       "sender_type": "agent",
       "sender_name": "Agent One",
       "created_at": "2026-08-04T12:00:00+05:30"
@@ -783,14 +774,15 @@ Adds an agent reply. **Closed tickets cannot accept new messages.**
 
 | Status | Condition |
 |--------|-----------|
-| `404` | Ticket not found or owned by another agent |
-| `422` | Ticket is closed |
+| `404` | Ticket not found / not owned by this agent |
+| `422` | Ticket is closed — replies blocked |
+| `422` | Validation failed |
 
 
 ---
 
 
-## Authentication & Error Handling
+## Error Handling
 
 
 ### HTTP Status Codes
@@ -798,10 +790,10 @@ Adds an agent reply. **Closed tickets cannot accept new messages.**
 
 | Status | Meaning | Mobile App Action |
 |--------|---------|-------------------|
-| `200` | Success | Process response |
+| `200` / `201` | Success | Process response |
 | `401` | Unauthenticated / invalid credentials | Clear token, redirect to login |
 | `403` | Agent account inactive | Show "contact admin" message, block app |
-| `404` | Resource not found / not owned by agent | Show not-found message |
+| `404` | Resource not found / not owned by agent | Show not-found message (check `errors.reason` when present) |
 | `422` | Validation or business rule failure | Display `message` from response |
 | `500` | Server error | Show generic error, allow retry |
 
@@ -813,7 +805,7 @@ Adds an agent reply. **Closed tickets cannot accept new messages.**
 ```json
 {
   "success": false,
-  "message": "Overtime can only be logged on days the employee is marked Present."
+  "message": "Cannot mark attendance for a future date."
 }
 ```
 
@@ -842,18 +834,18 @@ Enforced server-side; the mobile app should mirror these in the UI where possibl
 |---|------|
 | 1 | Agent can only access employees **assigned to them** |
 | 2 | Only **active** employees are returned |
-| 3 | **No future dates** for attendance or overtime |
+| 3 | **No future dates** for attendance |
 | 4 | **Backdate limit** applies (admin setting `attendance_backdate_limit_days`, default: **2 days**) |
-| 5 | Overtime only allowed when attendance status is **`present`** for that date |
-| 6 | **Deactivated agent** receives `403` on all protected routes |
-| 7 | No create/update when the **salary period is finalized** |
-| 8 | One attendance record per employee per day (upsert on duplicate date) |
-| 9 | **`shift` is required** when marking **`present`**: `day`, `night`, or `both` (absent records have `shift = null`) |
-| 10 | **`both` shift** counts as two shift units for salary (`daily_salary × 2`) |
-| 11 | One overtime record per employee per day (upsert on duplicate date) |
-| 12 | Login revokes previous tokens (single session per agent) |
-| 13 | Agent can only access **their own** support tickets |
-| 14 | Support ticket replies are blocked when status is **`closed`** (admin closes only) |
+| 5 | **Deactivated agent** receives `403` on all protected routes |
+| 6 | No create/update when the **salary period is finalized** |
+| 7 | One attendance record per employee per day (upsert on duplicate date) |
+| 8 | **`shift` is required** when marking **`present`**: `day`, `night`, or `both` (absent → `shift = null`) |
+| 9 | Salary is **shift-based**: `day`/`night` = `1 × daily_salary`; `both` = `2 × daily_salary` |
+| 10 | **No overtime / extra hours** — those APIs no longer exist |
+| 11 | Login revokes previous tokens (single session per agent) |
+| 12 | Agent can only access **their own** support tickets |
+| 13 | Support ticket replies are blocked when status is **`closed`** (admin closes only) |
+| 14 | Call **`GET /app-update`** on launch; respect `force_update` when `applies_to_platform` is true |
 
 
 ---
@@ -864,14 +856,16 @@ Enforced server-side; the mobile app should mirror these in the UI where possibl
 
 ```
 App Launch
-  └─ Token in secure storage?
-       ├─ Yes → GET /employees
-       └─ No  → Login Screen
+  └─ GET /app-update?platform=android|ios
+       ├─ force_update + applies → Update screen (block app)
+       └─ else → Token in secure storage?
+            ├─ Yes → GET /dashboard (or /employees)
+            └─ No  → Login Screen
 
 
 Login Screen
   └─ POST /login → store token + agent info
-       └─ Navigate to Employee List
+       └─ Navigate to Dashboard / Employee List
 
 
 Employee List
@@ -881,9 +875,8 @@ Employee List
 
 Employee Detail
   └─ GET /employees/{id}
-       ├─ Mark Attendance → POST /employees/{id}/attendance
-       └─ Log Overtime     → POST /employees/{id}/overtime
-            (only if status = present for selected date)
+       └─ Mark Attendance → POST /employees/{id}/attendance
+            (require shift when status = present)
 
 
 Support Tickets
@@ -910,7 +903,7 @@ Logout
 - On `401` from any protected route, clear token and navigate to login.
 
 
-**Photo URLs:** `photo_url` is a relative path (e.g. `/storage/employees/photos/abc.jpg`). Build the full URL as:
+**Photo / image URLs:** relative paths (e.g. `/storage/...`). Build the full URL as:
 
 
 ```
@@ -943,25 +936,13 @@ php artisan db:seed --class=AgentSeeder
 ```
 
 
-Or run all seeders:
-```bash
-php artisan db:seed
-```
-
-
 ---
 
 
-## Testing
+## Quick cURL Samples
 
 
-1. Run the seeder (if not already): `php artisan db:seed --class=AgentSeeder`
-2. Use one of the credentials above with `POST /login`.
-3. Security employees are assigned to these agents via `SecurityEmployeeSeeder`.
-4. Use the returned token for subsequent requests.
-
-
-**Sample cURL — Login:**
+**Login:**
 ```bash
 curl -X POST http://localhost/Adithya-Security-Services/public/api/v1/agent/login \
   -H "Content-Type: application/json" \
@@ -970,7 +951,14 @@ curl -X POST http://localhost/Adithya-Security-Services/public/api/v1/agent/logi
 ```
 
 
-**Sample cURL — List Employees:**
+**App update:**
+```bash
+curl "http://localhost/Adithya-Security-Services/public/api/v1/agent/app-update?platform=android" \
+  -H "Accept: application/json"
+```
+
+
+**List employees:**
 ```bash
 curl http://localhost/Adithya-Security-Services/public/api/v1/agent/employees \
   -H "Authorization: Bearer 1|your-token-here" \
@@ -978,11 +966,12 @@ curl http://localhost/Adithya-Security-Services/public/api/v1/agent/employees \
 ```
 
 
-**Sample cURL — Mark Attendance:**
+**Mark attendance:**
 ```bash
 curl -X POST http://localhost/Adithya-Security-Services/public/api/v1/agent/employees/1/attendance \
   -H "Authorization: Bearer 1|your-token-here" \
   -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
   -d '{"date":"2026-07-29","status":"present","shift":"day"}'
 ```
 
@@ -995,10 +984,12 @@ curl -X POST http://localhost/Adithya-Security-Services/public/api/v1/agent/empl
 
 | Date | Version | Notes |
 |------|---------|-------|
-| 2026-07-29 | v1.0 | Initial API spec — 8 endpoints under `/api/v1/agent` |
-| 2026-08-04 | v1.1 | Added `GET /dashboard` with agent-scoped stats |
-| 2026-08-04 | v1.2 | Added support tickets (list, create, detail, reply) |
-| 2026-08-06 | v1.3 | Attendance **shift** field (`day` / `night` / `both`) required when marking Present; exposed in list, detail, dashboard, and salary calculations |
+| 2026-07-29 | v1.0 | Initial API spec |
+| 2026-08-04 | v1.1 | Added `GET /dashboard` |
+| 2026-08-04 | v1.2 | Added support tickets |
+| 2026-08-06 | v1.3 | Attendance **shift** (`day` / `night` / `both`) required when Present |
+| 2026-08-10 | v1.4 | Removed overtime / extra hours; salary is shift-based only |
+| 2026-08-10 | v1.5 | Added public `GET /app-update`; docs synced to live routes (12 endpoints); clarified assignment 404 payloads |
 
 
 

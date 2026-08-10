@@ -15,7 +15,20 @@ final class EmployeeModel extends Equatable {
     this.overtimeHours,
   });
 
-  factory EmployeeModel.fromJson(Map<String, dynamic> json) {
+  factory EmployeeModel.fromJson(
+    Map<String, dynamic> json, {
+    String? Function(String?)? resolvePhotoUrl,
+  }) {
+    final rawPhoto = _readOptionalString(
+      json['photo_url'] ??
+          json['photo'] ??
+          json['avatar'] ??
+          json['avatar_url'] ??
+          json['image'],
+    );
+    final resolvedPhoto =
+        resolvePhotoUrl != null ? resolvePhotoUrl(rawPhoto) : rawPhoto;
+
     return EmployeeModel(
       id: _readInt(json['id']),
       name: _readString(
@@ -28,13 +41,7 @@ final class EmployeeModel extends Equatable {
             json['employee_id'] ??
             json['guard_id'],
       ),
-      photoUrl: _readOptionalString(
-        json['photo_url'] ??
-            json['photo'] ??
-            json['avatar'] ??
-            json['avatar_url'] ??
-            json['image'],
-      ),
+      photoUrl: resolvedPhoto,
       workLocation: _readOptionalString(
         json['work_location'] ??
             json['location'] ??

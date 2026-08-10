@@ -2,6 +2,7 @@ import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
 import 'package:adithya_security_services/shared/widgets/app_card.dart';
+import 'package:adithya_security_services/shared/widgets/app_network_image.dart';
 import 'package:flutter/material.dart';
 
 /// Site, agent, and shift summary for a guard profile.
@@ -88,7 +89,10 @@ class GuardOperationalInfoCard extends StatelessWidget {
                     width: AppDimensions.iconLg,
                     height: AppDimensions.iconLg,
                     child: agentAvatarUrl != null
-                        ? Image.network(agentAvatarUrl!, fit: BoxFit.cover)
+                        ? AppNetworkImage(
+                            url: agentAvatarUrl!,
+                            fit: BoxFit.cover,
+                          )
                         : ColoredBox(
                             color: theme.colorScheme.surfaceContainerHighest,
                             child: Icon(

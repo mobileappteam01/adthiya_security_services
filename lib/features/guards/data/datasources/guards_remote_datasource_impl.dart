@@ -3,6 +3,7 @@ import 'package:adithya_security_services/core/error/exceptions/network_exceptio
 import 'package:adithya_security_services/core/error/exceptions/unauthorized_exception.dart';
 import 'package:adithya_security_services/core/error/exceptions/unknown_exception.dart';
 import 'package:adithya_security_services/core/network/dio_client.dart';
+import 'package:adithya_security_services/core/utils/media_url_resolver.dart';
 import 'package:adithya_security_services/features/guards/data/datasources/guards_remote_datasource.dart';
 import 'package:adithya_security_services/features/guards/data/models/guard_employee_detail_model.dart';
 import 'package:adithya_security_services/features/guards/data/models/guards_list_response_model.dart';
@@ -56,6 +57,7 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
         response.data,
         requestedPage: page,
         requestedPerPage: perPage,
+        resolvePhotoUrl: _resolveMediaUrl,
       );
     } on DioException catch (error) {
       throw _mapDioException(error);
@@ -83,7 +85,7 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
       }
       return GuardEmployeeDetailModel.fromJson(
         Map<String, dynamic>.from(raw),
-        resolvePhotoUrl: _resolvePhotoUrl,
+        resolvePhotoUrl: _resolveMediaUrl,
       );
     } on DioException catch (error) {
       throw _mapDioException(error);
@@ -96,21 +98,11 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
     }
   }
 
-  String? _resolvePhotoUrl(String? path) {
-    if (path == null || path.trim().isEmpty) {
-      return null;
-    }
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      return path;
-    }
-    final origin = _appConfig.baseUrl.replaceFirst(
-      RegExp(r'/api/v1/agent/?$'),
-      '',
+  String? _resolveMediaUrl(String? path) {
+    return MediaUrlResolver.resolve(
+      path,
+      storageBaseUrl: _appConfig.storageBaseUrl,
     );
-    if (path.startsWith('/')) {
-      return '$origin$path';
-    }
-    return '$origin/$path';
   }
   /// Builds the attendance request body matching the Agent API contract.
   ///

@@ -79,9 +79,6 @@ class AppRouter {
           onViewProfile: (guardId) => context.push(
             AppRoutes.guardProfilePath(guardId),
           ),
-          onEdit: (guardId) => context.push(
-            AppRoutes.editGuardPath(guardId),
-          ),
           onNavReports: () => context.go(AppRoutes.reports),
           onNavProfile: () => context.go(AppRoutes.profile),
           onFabPressed: () => context.push(AppRoutes.addGuard),

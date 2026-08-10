@@ -3,6 +3,7 @@ import 'package:adithya_security_services/core/error/exceptions/network_exceptio
 import 'package:adithya_security_services/core/error/exceptions/unauthorized_exception.dart';
 import 'package:adithya_security_services/core/error/exceptions/unknown_exception.dart';
 import 'package:adithya_security_services/core/network/dio_client.dart';
+import 'package:adithya_security_services/core/utils/media_url_resolver.dart';
 import 'package:adithya_security_services/features/dashboard/data/datasources/dashboard_remote_datasource.dart';
 import 'package:adithya_security_services/features/dashboard/data/models/dashboard_snapshot_model.dart';
 import 'package:dio/dio.dart';
@@ -33,7 +34,7 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
 
       return DashboardSnapshotModel.fromJson(
         Map<String, dynamic>.from(raw),
-        resolvePhotoUrl: _resolvePhotoUrl,
+        resolvePhotoUrl: _resolveMediaUrl,
       );
     } on DioException catch (error) {
       throw _mapDioException(error);
@@ -46,21 +47,11 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
     }
   }
 
-  String? _resolvePhotoUrl(String? path) {
-    if (path == null || path.trim().isEmpty) {
-      return null;
-    }
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      return path;
-    }
-    final origin = _appConfig.baseUrl.replaceFirst(
-      RegExp(r'/api/v1/agent/?$'),
-      '',
+  String? _resolveMediaUrl(String? path) {
+    return MediaUrlResolver.resolve(
+      path,
+      storageBaseUrl: _appConfig.storageBaseUrl,
     );
-    if (path.startsWith('/')) {
-      return '$origin$path';
-    }
-    return '$origin/$path';
   }
 
   Never _mapDioException(DioException error) {

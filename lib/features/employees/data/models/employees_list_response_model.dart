@@ -21,9 +21,10 @@ final class EmployeesListResponseModel extends Equatable {
     Object? raw, {
     required int requestedPage,
     required int requestedPerPage,
+    String? Function(String?)? resolvePhotoUrl,
   }) {
     if (raw is List) {
-      final employees = _parseEmployees(raw);
+      final employees = _parseEmployees(raw, resolvePhotoUrl: resolvePhotoUrl);
       return EmployeesListResponseModel(
         employees: employees,
         currentPage: requestedPage,
@@ -49,7 +50,8 @@ final class EmployeesListResponseModel extends Equatable {
       );
     }
 
-    final employees = _parseEmployees(listRaw);
+    final employees =
+        _parseEmployees(listRaw, resolvePhotoUrl: resolvePhotoUrl);
     final meta = _asMap(json['meta'] ?? json['pagination'] ?? json['page']);
 
     final currentPage = _readInt(
@@ -97,12 +99,18 @@ final class EmployeesListResponseModel extends Equatable {
     );
   }
 
-  static List<EmployeeModel> _parseEmployees(List<dynamic> raw) {
+  static List<EmployeeModel> _parseEmployees(
+    List<dynamic> raw, {
+    String? Function(String?)? resolvePhotoUrl,
+  }) {
     return raw.map((item) {
       if (item is! Map) {
         throw FormatException('Invalid employee item: $item');
       }
-      return EmployeeModel.fromJson(Map<String, dynamic>.from(item));
+      return EmployeeModel.fromJson(
+        Map<String, dynamic>.from(item),
+        resolvePhotoUrl: resolvePhotoUrl,
+      );
     }).toList();
   }
 

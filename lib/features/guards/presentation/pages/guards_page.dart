@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/router/app_routes.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
@@ -30,9 +31,6 @@ class GuardsPage extends StatefulWidget {
     super.key,
     this.onFabPressed,
     this.onViewProfile,
-    this.onCall,
-    this.onEdit,
-    this.onDelete,
     this.onNavReports,
     this.onNavProfile,
     this.guardsBloc,
@@ -40,9 +38,6 @@ class GuardsPage extends StatefulWidget {
 
   final VoidCallback? onFabPressed;
   final ValueChanged<String>? onViewProfile;
-  final ValueChanged<String>? onCall;
-  final ValueChanged<String>? onEdit;
-  final ValueChanged<String>? onDelete;
   final VoidCallback? onNavReports;
   final VoidCallback? onNavProfile;
 
@@ -288,9 +283,6 @@ class _GuardsPageState extends State<GuardsPage> {
                               );
                             },
                             onViewProfile: widget.onViewProfile,
-                            onCall: widget.onCall,
-                            onEdit: widget.onEdit,
-                            onDelete: widget.onDelete,
                             onClearFilter: _filter == PersonnelFilter.all
                                 ? null
                                 : () => setState(
@@ -319,9 +311,6 @@ class _GuardsListBody extends StatelessWidget {
     required this.hasMore,
     required this.onRefresh,
     required this.onViewProfile,
-    required this.onCall,
-    required this.onEdit,
-    required this.onDelete,
     required this.onClearFilter,
   });
 
@@ -332,9 +321,6 @@ class _GuardsListBody extends StatelessWidget {
   final bool hasMore;
   final Future<void> Function() onRefresh;
   final ValueChanged<String>? onViewProfile;
-  final ValueChanged<String>? onCall;
-  final ValueChanged<String>? onEdit;
-  final ValueChanged<String>? onDelete;
   final VoidCallback? onClearFilter;
 
   @override
@@ -375,9 +361,6 @@ class _GuardsListBody extends StatelessWidget {
               child: _GuardEmployeeCard(
                 employeeId: employeeId,
                 onViewProfile: onViewProfile,
-                onCall: onCall,
-                onEdit: onEdit,
-                onDelete: onDelete,
               ),
             ),
           );
@@ -391,16 +374,10 @@ class _GuardEmployeeCard extends StatelessWidget {
   const _GuardEmployeeCard({
     required this.employeeId,
     required this.onViewProfile,
-    required this.onCall,
-    required this.onEdit,
-    required this.onDelete,
   });
 
   final int employeeId;
   final ValueChanged<String>? onViewProfile;
-  final ValueChanged<String>? onCall;
-  final ValueChanged<String>? onEdit;
-  final ValueChanged<String>? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -425,6 +402,8 @@ class _GuardEmployeeCard extends StatelessWidget {
         );
         final shiftLabel = card.todayShift?.label ?? employee.shiftLabel ?? '—';
 
+        final enableExtraHours = AppEnvironment.enableExtraHours;
+
         return PersonnelCard(
           key: ValueKey('guard-card-$employeeId'),
           name: employee.name,
@@ -433,17 +412,20 @@ class _GuardEmployeeCard extends StatelessWidget {
           shiftLabel: shiftLabel,
           status: _mapStatus(
             card.todayAttendanceStatus,
-            card.todayExtraHours,
+            enableExtraHours ? card.todayExtraHours : null,
           ),
           avatarUrl: employee.photoUrl,
-          extraHoursHr: card.todayExtraHoursHoursLabel,
-          extraHoursMin: card.todayExtraHoursMinutesLabel,
-          hasExtraHoursValue: card.todayExtraHours != null,
+          extraHoursHr:
+              enableExtraHours ? card.todayExtraHoursHoursLabel : null,
+          extraHoursMin:
+              enableExtraHours ? card.todayExtraHoursMinutesLabel : null,
+          hasExtraHoursValue:
+              enableExtraHours && card.todayExtraHours != null,
           attendanceChoice: attendanceChoice,
           isAttendanceLoading: card.isAttendanceLoading,
-          isOvertimeLoading: card.isOvertimeLoading,
+          isOvertimeLoading: enableExtraHours && card.isOvertimeLoading,
           isAttendanceLocked: card.isTodayAttendanceLocked,
-          errorMessage: card.errorMessage,
+          errorMessage: enableExtraHours ? card.errorMessage : null,
           onAttendanceMarked: (choice) {
             bloc.add(
               GuardsAttendanceMarked(
@@ -462,17 +444,16 @@ class _GuardEmployeeCard extends StatelessWidget {
               ),
             );
           },
-          onExtraHoursSubmitted: (hours) {
-            bloc.add(
-              GuardsOvertimeSubmitted(
-                employeeId: employeeId,
-                hours: hours,
-              ),
-            );
-          },
-          onCall: () => onCall?.call(routeId),
-          onEdit: () => onEdit?.call(routeId),
-          onDelete: () => onDelete?.call(routeId),
+          onExtraHoursSubmitted: enableExtraHours
+              ? (hours) {
+                  bloc.add(
+                    GuardsOvertimeSubmitted(
+                      employeeId: employeeId,
+                      hours: hours,
+                    ),
+                  );
+                }
+              : null,
           onViewProfile: () => onViewProfile?.call(routeId),
         );
       },

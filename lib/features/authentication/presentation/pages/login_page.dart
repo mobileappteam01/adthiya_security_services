@@ -39,7 +39,8 @@ class LoginPage extends StatelessWidget {
           : SystemUiOverlayStyle.dark,
       child: BlocListener<AuthenticationBloc, AuthenticationState>(
         listenWhen: (previous, current) =>
-            current is AuthenticationSuccess || current is AuthenticationFailure,
+            current is AuthenticationSuccess ||
+            current is AuthenticationFailure,
         listener: (context, state) {
           if (state is AuthenticationSuccess) {
             context.go(AppRoutes.dashboard);
@@ -109,8 +110,7 @@ class LoginPage extends StatelessWidget {
                                       state is AuthenticationLoading;
                                   return LoginFormCard(
                                     isLoading: isLoading,
-                                    onForgotPassword:
-                                        onForgotPassword ?? () {},
+                                    onForgotPassword: onForgotPassword ?? () {},
                                     onLogin: (mobile, password) {
                                       context.read<AuthenticationBloc>().add(
                                             AuthenticationLoginSubmitted(

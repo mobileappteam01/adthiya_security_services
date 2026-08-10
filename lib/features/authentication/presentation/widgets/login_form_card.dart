@@ -152,24 +152,24 @@ class _LoginFormCardState extends State<LoginFormCard> {
                   ),
                 ),
               ),
-              TextButton(
-                onPressed: widget.isLoading ? null : widget.onForgotPassword,
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.onSurface,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  'Forgot Password?',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+              // TextButton(
+              //   onPressed: widget.isLoading ? null : widget.onForgotPassword,
+              //   style: TextButton.styleFrom(
+              //     foregroundColor: theme.colorScheme.onSurface,
+              //     padding: const EdgeInsets.symmetric(
+              //       horizontal: AppSpacing.xs,
+              //     ),
+              //     minimumSize: Size.zero,
+              //     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              //   ),
+              //   child: Text(
+              //     'Forgot Password?',
+              //     style: theme.textTheme.labelLarge?.copyWith(
+              //       color: theme.colorScheme.onSurface,
+              //       fontWeight: FontWeight.w700,
+              //     ),
+              //   ),
+              // ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
