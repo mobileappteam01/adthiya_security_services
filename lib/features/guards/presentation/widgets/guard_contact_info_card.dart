@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
 import 'package:adithya_security_services/shared/widgets/app_card.dart';
@@ -21,6 +22,7 @@ class GuardContactInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final enableEdit = AppEnvironment.enableGuardProfileEdit;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,22 +38,23 @@ class GuardContactInfoCard extends StatelessWidget {
                 ),
               ),
             ),
-            TextButton(
-              onPressed: onEdit,
-              style: TextButton.styleFrom(
-                foregroundColor: theme.colorScheme.tertiary,
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                'Edit',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.tertiary,
+            if (enableEdit)
+              TextButton(
+                onPressed: onEdit,
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.tertiary,
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Edit',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.tertiary,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),

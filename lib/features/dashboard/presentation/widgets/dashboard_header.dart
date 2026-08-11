@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
@@ -91,15 +92,15 @@ class DashboardHeader extends StatelessWidget {
               ),
             ),
           ),
-          // Preserves notifications entry-point from existing callbacks.
-          IconButton(
-            onPressed: onNotifications,
-            visualDensity: VisualDensity.compact,
-            icon: Icon(
-              Icons.notifications_none_rounded,
-              color: theme.colorScheme.onSurfaceVariant,
+          if (AppEnvironment.enableNotifications)
+            IconButton(
+              onPressed: onNotifications,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                Icons.notifications_none_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
         ],
       ),
     );

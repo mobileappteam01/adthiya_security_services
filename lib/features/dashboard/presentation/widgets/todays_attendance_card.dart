@@ -3,20 +3,18 @@ import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Weekly attendance area chart card (dummy data, no API).
-class WeeklyAttendanceCard extends StatelessWidget {
-  const WeeklyAttendanceCard({
+/// Today's attendance chart card (location breakdown for the current day).
+class TodaysAttendanceCard extends StatelessWidget {
+  const TodaysAttendanceCard({
     required this.values,
     required this.labels,
     super.key,
-    this.periodLabel = 'Last 7 Days',
-    this.onPeriodTap,
+    this.periodLabel = 'Today',
   });
 
   final List<double> values;
   final List<String> labels;
   final String periodLabel;
-  final VoidCallback? onPeriodTap;
 
   @override
   Widget build(BuildContext context) {
@@ -37,39 +35,35 @@ class WeeklyAttendanceCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Weekly Attendance',
+                  "Today's Attendance",
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
               ),
-              InkWell(
-                onTap: onPeriodTap,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                    vertical: AppSpacing.xxs,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: AppDimensions.iconSm,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: AppSpacing.xxs,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: AppDimensions.iconSm,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Text(
+                      periodLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: AppSpacing.xxs),
-                      Text(
-                        periodLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],

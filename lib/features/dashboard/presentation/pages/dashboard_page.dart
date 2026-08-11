@@ -14,7 +14,7 @@ import 'package:adithya_security_services/features/dashboard/presentation/widget
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/kpi_stat_card.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/quick_action_tile.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/team_member_tile.dart';
-import 'package:adithya_security_services/features/dashboard/presentation/widgets/weekly_attendance_card.dart';
+import 'package:adithya_security_services/features/dashboard/presentation/widgets/todays_attendance_card.dart';
 import 'package:adithya_security_services/shared/widgets/agent_bottom_nav.dart';
 import 'package:adithya_security_services/shared/widgets/app_loader.dart';
 import 'package:adithya_security_services/shared/widgets/app_responsive.dart';
@@ -34,6 +34,7 @@ class DashboardPage extends StatefulWidget {
     this.onViewAllGuards,
     this.onAssignSite,
     this.onSeeAllTeam,
+    this.onViewEmployee,
     this.onFabPressed,
     this.onNavGuards,
     this.onNavReports,
@@ -47,6 +48,7 @@ class DashboardPage extends StatefulWidget {
   final VoidCallback? onViewAllGuards;
   final VoidCallback? onAssignSite;
   final VoidCallback? onSeeAllTeam;
+  final ValueChanged<String>? onViewEmployee;
   final VoidCallback? onFabPressed;
   final VoidCallback? onNavGuards;
   final VoidCallback? onNavReports;
@@ -67,6 +69,9 @@ class _DashboardPageState extends State<DashboardPage> {
   late final AppUpdateBloc _appUpdateBloc;
   late final bool _ownsAppUpdateBloc;
   bool _didShowUpdateDialog = false;
+  DateTime? _lastBackPressAt;
+
+  static const _exitConfirmWindow = Duration(seconds: 2);
 
   @override
   void initState() {
@@ -104,73 +109,101 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  void _onPopInvoked(bool didPop, Object? result) {
+    if (didPop) {
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastBackPressAt;
+    if (last != null && now.difference(last) <= _exitConfirmWindow) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackPressAt = now;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Press back again to exit'),
+          duration: _exitConfirmWindow,
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider.value(value: _bloc),
-        BlocProvider.value(value: _appUpdateBloc),
-      ],
-      child: BlocListener<AppUpdateBloc, AppUpdateState>(
-        listener: (context, state) {
-          if (state is! AppUpdateAvailable || _didShowUpdateDialog) {
-            return;
-          }
-          _didShowUpdateDialog = true;
-          showAppUpdateDialog(context, prompt: state.prompt);
-        },
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: theme.brightness == Brightness.dark
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark,
-          child: AppScaffold(
-            backgroundColor: theme.colorScheme.surface,
-            bottomNavigationBar: AgentBottomNav(
-              currentTab: _tab,
-              onTabSelected: _onTabSelected,
-              onFabPressed: widget.onFabPressed ?? () {},
-            ),
-            body: SafeArea(
-              bottom: false,
-              child: BlocBuilder<DashboardBloc, DashboardState>(
-                builder: (context, state) {
-                  return switch (state) {
-                    DashboardInitial() || DashboardLoading() => const Center(
-                        child: AppLoader(message: 'Loading dashboard...'),
-                      ),
-                    DashboardFailure(:final message) => ErrorView(
-                        message: message,
-                        onRetry: () => _bloc.add(const DashboardRequested()),
-                      ),
-                    DashboardEmpty() => EmptyView(
-                        title: 'No dashboard data',
-                        message:
-                            'No assigned employees were found for today.',
-                        actionLabel: 'Refresh',
-                        onAction: () =>
-                            _bloc.add(const DashboardRefreshed()),
-                      ),
-                    DashboardLoaded(:final snapshot) => _DashboardBody(
-                        snapshot: snapshot,
-                        onNotifications: widget.onNotifications ?? () {},
-                        onMarkAttendance: widget.onMarkAttendance ?? () {},
-                        onViewAllGuards: widget.onViewAllGuards ?? () {},
-                        onAssignSite: widget.onAssignSite ?? () {},
-                        onSeeAllTeam: widget.onSeeAllTeam ??
-                            widget.onViewAllGuards ??
-                            () {},
-                        onRefresh: () async {
-                          _bloc.add(const DashboardRefreshed());
-                          await _bloc.stream.firstWhere(
-                            (next) =>
-                                next is! DashboardLoaded || !next.isRefreshing,
-                          );
-                        },
-                      ),
-                  };
-                },
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: _onPopInvoked,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: _bloc),
+          BlocProvider.value(value: _appUpdateBloc),
+        ],
+        child: BlocListener<AppUpdateBloc, AppUpdateState>(
+          listener: (context, state) {
+            if (state is! AppUpdateAvailable || _didShowUpdateDialog) {
+              return;
+            }
+            _didShowUpdateDialog = true;
+            showAppUpdateDialog(context, prompt: state.prompt);
+          },
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: theme.brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: AppScaffold(
+              backgroundColor: theme.colorScheme.surface,
+              bottomNavigationBar: AgentBottomNav(
+                currentTab: _tab,
+                onTabSelected: _onTabSelected,
+                onFabPressed: widget.onFabPressed ?? () {},
+              ),
+              body: SafeArea(
+                bottom: false,
+                child: BlocBuilder<DashboardBloc, DashboardState>(
+                  builder: (context, state) {
+                    return switch (state) {
+                      DashboardInitial() || DashboardLoading() => const Center(
+                          child: AppLoader(message: 'Loading dashboard...'),
+                        ),
+                      DashboardFailure(:final message) => ErrorView(
+                          message: message,
+                          onRetry: () =>
+                              _bloc.add(const DashboardRequested()),
+                        ),
+                      DashboardEmpty() => EmptyView(
+                          title: 'No dashboard data',
+                          message:
+                              'No assigned employees were found for today.',
+                          actionLabel: 'Refresh',
+                          onAction: () =>
+                              _bloc.add(const DashboardRefreshed()),
+                        ),
+                      DashboardLoaded(:final snapshot) => _DashboardBody(
+                          snapshot: snapshot,
+                          onNotifications: widget.onNotifications ?? () {},
+                          onMarkAttendance: widget.onMarkAttendance ?? () {},
+                          onViewAllGuards: widget.onViewAllGuards ?? () {},
+                          onAssignSite: widget.onAssignSite ?? () {},
+                          onSeeAllTeam: widget.onSeeAllTeam ??
+                              widget.onViewAllGuards ??
+                              () {},
+                          onViewEmployee: widget.onViewEmployee ?? (_) {},
+                          onRefresh: () async {
+                            _bloc.add(const DashboardRefreshed());
+                            await _bloc.stream.firstWhere(
+                              (next) =>
+                                  next is! DashboardLoaded ||
+                                  !next.isRefreshing,
+                            );
+                          },
+                        ),
+                    };
+                  },
+                ),
               ),
             ),
           ),
@@ -188,6 +221,7 @@ class _DashboardBody extends StatelessWidget {
     required this.onViewAllGuards,
     required this.onAssignSite,
     required this.onSeeAllTeam,
+    required this.onViewEmployee,
     required this.onRefresh,
   });
 
@@ -197,6 +231,7 @@ class _DashboardBody extends StatelessWidget {
   final VoidCallback onViewAllGuards;
   final VoidCallback onAssignSite;
   final VoidCallback onSeeAllTeam;
+  final ValueChanged<String> onViewEmployee;
   final Future<void> Function() onRefresh;
 
   @override
@@ -243,7 +278,7 @@ class _DashboardBody extends StatelessWidget {
                           _KpiGrid(stats: snapshot.stats),
                           if (snapshot.locationSummary.isNotEmpty) ...[
                             const SizedBox(height: AppSpacing.lg),
-                            WeeklyAttendanceCard(
+                            TodaysAttendanceCard(
                               labels: snapshot.locationSummary
                                   .map(_shortLocationLabel)
                                   .toList(),
@@ -251,7 +286,6 @@ class _DashboardBody extends StatelessWidget {
                                   .map((item) => item.present.toDouble())
                                   .toList(),
                               periodLabel: snapshot.date,
-                              onPeriodTap: () {},
                             ),
                           ],
                           const SizedBox(height: AppSpacing.lg),
@@ -291,7 +325,10 @@ class _DashboardBody extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.xs),
-                          _TodaysTeamList(employees: snapshot.employeesToday),
+                          _TodaysTeamList(
+                            employees: snapshot.employeesToday,
+                            onViewEmployee: onViewEmployee,
+                          ),
                         ],
                       ),
                     ),
@@ -381,18 +418,6 @@ class _KpiGrid extends StatelessWidget {
         ),
         onTap: () {},
       ),
-      KpiStatCard(
-        title: 'Extra Hours',
-        value: _formatHours(stats.extraHoursToday),
-        backgroundColor: semantic.infoContainer.withOpacity(0.7),
-        borderColor: semantic.info.withOpacity(0.22),
-        valueColor: semantic.info,
-        trailing: KpiIconMark(
-          icon: Icons.schedule_rounded,
-          color: semantic.info,
-        ),
-        onTap: () {},
-      ),
     ];
 
     return GridView.builder(
@@ -407,13 +432,6 @@ class _KpiGrid extends StatelessWidget {
       ),
       itemBuilder: (context, index) => cards[index],
     );
-  }
-
-  static String _formatHours(double hours) {
-    final totalMinutes = (hours * 60).round();
-    final hr = totalMinutes ~/ 60;
-    final min = totalMinutes % 60;
-    return '${hr.toString().padLeft(2, '0')}:${min.toString().padLeft(2, '0')}';
   }
 }
 
@@ -465,9 +483,13 @@ class _QuickActionsRow extends StatelessWidget {
 }
 
 class _TodaysTeamList extends StatelessWidget {
-  const _TodaysTeamList({required this.employees});
+  const _TodaysTeamList({
+    required this.employees,
+    required this.onViewEmployee,
+  });
 
   final List<DashboardEmployeeToday> employees;
+  final ValueChanged<String> onViewEmployee;
 
   @override
   Widget build(BuildContext context) {
@@ -492,9 +514,7 @@ class _TodaysTeamList extends StatelessWidget {
             },
             avatarUrl: employees[i].photoUrl,
             onCall: () {},
-            onView: () {},
-            viewEnabled:
-                employees[i].todayStatus != DashboardEmployeeTodayStatus.absent,
+            onView: () => onViewEmployee('${employees[i].id}'),
           ),
         ],
         const SizedBox(height: AppDimensions.iconMd),

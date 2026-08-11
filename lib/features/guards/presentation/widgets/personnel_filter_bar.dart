@@ -2,7 +2,7 @@ import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-enum PersonnelFilter { all, present, absent, extraHours }
+enum PersonnelFilter { all, present, absent }
 
 /// Horizontal status filter chips for the personnel directory.
 class PersonnelFilterBar extends StatelessWidget {
@@ -21,7 +21,6 @@ class PersonnelFilterBar extends StatelessWidget {
       (PersonnelFilter.all, 'ALL'),
       (PersonnelFilter.present, 'PRESENT'),
       (PersonnelFilter.absent, 'ABSENT'),
-      (PersonnelFilter.extraHours, 'EXTRA HOURS'),
     ];
 
     return SizedBox(

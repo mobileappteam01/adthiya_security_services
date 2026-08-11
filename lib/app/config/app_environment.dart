@@ -43,6 +43,13 @@ abstract final class AppEnvironment {
   static bool get enableAddGuard => config.enableAddGuard;
   static bool get enableReports => config.enableReports;
   static bool get enableExtraHours => config.enableExtraHours;
+  static bool get enableNotifications => config.enableNotifications;
+  static bool get enableGuardProfileCall => config.enableGuardProfileCall;
+  static bool get enableGuardProfileMessage =>
+      config.enableGuardProfileMessage;
+  static bool get enableGuardProfileEdit => config.enableGuardProfileEdit;
+  static bool get enableGuardIncidentReports =>
+      config.enableGuardIncidentReports;
   static String get baseUrl => config.baseUrl;
   static String get storageBaseUrl => config.storageBaseUrl;
   static bool get isProduction => flavor == AppFlavor.production;

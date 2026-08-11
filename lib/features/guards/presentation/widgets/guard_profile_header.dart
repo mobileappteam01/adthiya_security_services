@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
@@ -130,27 +131,33 @@ class GuardProfileHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: _HeaderActionButton(
-                  label: 'Call',
-                  icon: Icons.phone_outlined,
-                  onPressed: onCall,
-                  filled: true,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _HeaderActionButton(
-                  label: 'Message',
-                  icon: Icons.chat_bubble_outline,
-                  onPressed: onMessage,
-                  filled: false,
-                ),
-              ),
-            ],
-          ),
+          if (AppEnvironment.enableGuardProfileCall ||
+              AppEnvironment.enableGuardProfileMessage)
+            Row(
+              children: [
+                if (AppEnvironment.enableGuardProfileCall)
+                  Expanded(
+                    child: _HeaderActionButton(
+                      label: 'Call',
+                      icon: Icons.phone_outlined,
+                      onPressed: onCall,
+                      filled: true,
+                    ),
+                  ),
+                if (AppEnvironment.enableGuardProfileCall &&
+                    AppEnvironment.enableGuardProfileMessage)
+                  const SizedBox(width: AppSpacing.sm),
+                if (AppEnvironment.enableGuardProfileMessage)
+                  Expanded(
+                    child: _HeaderActionButton(
+                      label: 'Message',
+                      icon: Icons.chat_bubble_outline,
+                      onPressed: onMessage,
+                      filled: false,
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
     );

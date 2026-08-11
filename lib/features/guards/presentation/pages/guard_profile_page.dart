@@ -226,8 +226,6 @@ class _ProfileContent extends StatelessWidget {
           attendanceDelta: total == 0 ? '0d' : '${total}d',
           workingDays: '$present',
           absentDays: '$absent',
-          lateArrivals: '0',
-          extraHours: '—',
           incidentLabels: chart.$1,
           incidentValues: chart.$2,
           incidentPeriodLabel: 'Last 30 Days',

@@ -17,6 +17,11 @@ final class AppConfig extends Equatable {
     required this.enableAddGuard,
     required this.enableReports,
     required this.enableExtraHours,
+    required this.enableNotifications,
+    required this.enableGuardProfileCall,
+    required this.enableGuardProfileMessage,
+    required this.enableGuardProfileEdit,
+    required this.enableGuardIncidentReports,
   });
 
   /// Builds the canonical config for [flavor].
@@ -33,6 +38,11 @@ final class AppConfig extends Equatable {
           enableAddGuard: false,
           enableReports: false,
           enableExtraHours: false,
+          enableNotifications: false,
+          enableGuardProfileCall: false,
+          enableGuardProfileMessage: false,
+          enableGuardProfileEdit: false,
+          enableGuardIncidentReports: false,
         ),
       AppFlavor.staging => const AppConfig(
           flavor: AppFlavor.staging,
@@ -45,6 +55,11 @@ final class AppConfig extends Equatable {
           enableAddGuard: false,
           enableReports: false,
           enableExtraHours: false,
+          enableNotifications: false,
+          enableGuardProfileCall: false,
+          enableGuardProfileMessage: false,
+          enableGuardProfileEdit: false,
+          enableGuardIncidentReports: false,
         ),
       AppFlavor.production => const AppConfig(
           flavor: AppFlavor.production,
@@ -57,6 +72,11 @@ final class AppConfig extends Equatable {
           enableAddGuard: false,
           enableReports: false,
           enableExtraHours: false,
+          enableNotifications: false,
+          enableGuardProfileCall: false,
+          enableGuardProfileMessage: false,
+          enableGuardProfileEdit: false,
+          enableGuardIncidentReports: false,
         ),
     };
   }
@@ -82,6 +102,21 @@ final class AppConfig extends Equatable {
   /// Whether extra-hours editing is shown on employee / personnel cards.
   final bool enableExtraHours;
 
+  /// Whether the dashboard notifications icon / route is available.
+  final bool enableNotifications;
+
+  /// Whether Call is shown on the guard profile header.
+  final bool enableGuardProfileCall;
+
+  /// Whether Message is shown on the guard profile header.
+  final bool enableGuardProfileMessage;
+
+  /// Whether Edit is shown on the guard contact card.
+  final bool enableGuardProfileEdit;
+
+  /// Whether the Incident Reports Trend chart is shown on guard profile.
+  final bool enableGuardIncidentReports;
+
   @override
   List<Object?> get props => [
         flavor,
@@ -94,5 +129,10 @@ final class AppConfig extends Equatable {
         enableAddGuard,
         enableReports,
         enableExtraHours,
+        enableNotifications,
+        enableGuardProfileCall,
+        enableGuardProfileMessage,
+        enableGuardProfileEdit,
+        enableGuardIncidentReports,
       ];
 }

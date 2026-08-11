@@ -68,6 +68,9 @@ class AppRouter {
           onNavReports: () => context.go(AppRoutes.reports),
           onNavProfile: () => context.go(AppRoutes.profile),
           onViewAllGuards: () => context.go(AppRoutes.guards),
+          onViewEmployee: (guardId) => context.push(
+            AppRoutes.guardProfilePath(guardId),
+          ),
           onFabPressed: () => context.push(AppRoutes.addGuard),
           onNotifications: () => context.push(AppRoutes.notifications),
         ),

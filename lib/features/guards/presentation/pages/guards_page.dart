@@ -10,6 +10,7 @@ import 'package:adithya_security_services/features/guards/domain/entities/guard_
 import 'package:adithya_security_services/features/guards/presentation/bloc/guards_bloc.dart';
 import 'package:adithya_security_services/features/guards/presentation/bloc/guards_event.dart';
 import 'package:adithya_security_services/features/guards/presentation/bloc/guards_state.dart';
+import 'package:adithya_security_services/features/guards/presentation/utils/guards_list_shell.dart';
 import 'package:adithya_security_services/features/guards/presentation/widgets/attendance_shift_selector.dart';
 import 'package:adithya_security_services/features/guards/presentation/widgets/personnel_card.dart';
 import 'package:adithya_security_services/features/guards/presentation/widgets/personnel_filter_bar.dart';
@@ -109,42 +110,7 @@ class _GuardsPageState extends State<GuardsPage> {
   }
 
   List<int> _filteredIds(List<GuardEmployee> employees) {
-    return employees
-        .where((employee) {
-          return switch (_filter) {
-            PersonnelFilter.all => true,
-            PersonnelFilter.present =>
-              employee.attendanceStatus == GuardAttendanceStatus.present ||
-                  employee.hasOvertime,
-            PersonnelFilter.absent =>
-              employee.attendanceStatus == GuardAttendanceStatus.absent,
-            PersonnelFilter.extraHours => employee.hasOvertime,
-          };
-        })
-        .map((e) => e.id)
-        .toList();
-  }
-
-  bool _listShellChanged(GuardsState previous, GuardsState current) {
-    if (previous.runtimeType != current.runtimeType) {
-      return true;
-    }
-    if (previous is GuardsLoaded && current is GuardsLoaded) {
-      if (previous.isLoadingMore != current.isLoadingMore ||
-          previous.isRefreshing != current.isRefreshing ||
-          previous.hasMore != current.hasMore ||
-          previous.searchQuery != current.searchQuery ||
-          previous.employees.length != current.employees.length) {
-        return true;
-      }
-      for (var i = 0; i < previous.employees.length; i++) {
-        if (previous.employees[i].id != current.employees[i].id) {
-          return true;
-        }
-      }
-      return false;
-    }
-    return true;
+    return filteredGuardIds(employees, _filter);
   }
 
   @override
@@ -233,7 +199,7 @@ class _GuardsPageState extends State<GuardsPage> {
                 ),
                 Expanded(
                   child: BlocBuilder<GuardsBloc, GuardsState>(
-                    buildWhen: _listShellChanged,
+                    buildWhen: guardsListShellChanged,
                     builder: (context, state) {
                       return switch (state) {
                         GuardsInitial() || GuardsLoading() => const Center(

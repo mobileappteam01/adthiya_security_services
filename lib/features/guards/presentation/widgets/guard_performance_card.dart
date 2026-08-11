@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/theme/app_dimensions.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_semantic_colors.dart';
@@ -14,8 +15,6 @@ class GuardPerformanceCard extends StatelessWidget {
     required this.attendanceDelta,
     required this.workingDays,
     required this.absentDays,
-    required this.lateArrivals,
-    required this.extraHours,
     required this.incidentLabels,
     required this.incidentValues,
     super.key,
@@ -26,8 +25,6 @@ class GuardPerformanceCard extends StatelessWidget {
   final String attendanceDelta;
   final String workingDays;
   final String absentDays;
-  final String lateArrivals;
-  final String extraHours;
   final List<String> incidentLabels;
   final List<double> incidentValues;
   final String incidentPeriodLabel;
@@ -102,78 +99,58 @@ class GuardPerformanceCard extends StatelessWidget {
                           accentColor: theme.colorScheme.error,
                         ),
                       ),
-                      SizedBox(
-                        width: tileWidth,
-                        height: AppDimensions.buttonHeight * 2.2,
-                        child: _MetricTile(
-                          icon: Icons.alarm_outlined,
-                          value: lateArrivals,
-                          label: 'LATE ARRIVALS',
-                          backgroundColor: semantic.warningContainer,
-                          accentColor: semantic.warning,
-                        ),
-                      ),
-                      SizedBox(
-                        width: tileWidth,
-                        height: AppDimensions.buttonHeight * 2.2,
-                        child: _MetricTile(
-                          icon: Icons.more_time_outlined,
-                          value: extraHours,
-                          label: 'EXTRA HOURS',
-                          backgroundColor: semantic.infoContainer,
-                          accentColor: semantic.info,
-                        ),
-                      ),
                     ],
                   );
                 },
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Incident Reports Trend',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurface,
+              if (AppEnvironment.enableGuardIncidentReports) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Incident Reports Trend',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      incidentPeriodLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: 2.1,
+                    child: CustomPaint(
+                      painter: _IncidentBarPainter(
+                        values: incidentValues,
+                        labels: incidentLabels,
+                        barColor: theme.colorScheme.primary,
+                        highlightColor: theme.colorScheme.inverseSurface,
+                        labelColor: theme.colorScheme.onSurfaceVariant,
+                        textStyle: theme.textTheme.labelSmall!,
                       ),
                     ),
                   ),
-                  Text(
-                    incidentPeriodLabel,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
                 ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: AspectRatio(
-                  aspectRatio: 2.1,
-                  child: CustomPaint(
-                    painter: _IncidentBarPainter(
-                      values: incidentValues,
-                      labels: incidentLabels,
-                      barColor: theme.colorScheme.primary,
-                      highlightColor: theme.colorScheme.inverseSurface,
-                      labelColor: theme.colorScheme.onSurfaceVariant,
-                      textStyle: theme.textTheme.labelSmall!,
-                    ),
-                  ),
-                ),
-              ),
+              ],
             ],
           ),
         ),
