@@ -11,7 +11,6 @@ final class GuardAttendanceRecord extends Equatable {
     required this.date,
     required this.status,
     this.shift,
-    this.extraHours,
   });
 
   /// ISO date `yyyy-MM-dd`.
@@ -21,26 +20,21 @@ final class GuardAttendanceRecord extends Equatable {
   /// Present shift (`day` / `night` / `both`); `null` when absent.
   final GuardAttendanceShift? shift;
 
-  /// Overtime hours logged for this date, when provided by the API.
-  final double? extraHours;
-
   GuardAttendanceRecord copyWith({
     String? date,
     GuardAttendanceDayStatus? status,
     GuardAttendanceShift? shift,
-    double? extraHours,
     bool clearShift = false,
   }) {
     return GuardAttendanceRecord(
       date: date ?? this.date,
       status: status ?? this.status,
       shift: clearShift ? null : (shift ?? this.shift),
-      extraHours: extraHours ?? this.extraHours,
     );
   }
 
   @override
-  List<Object?> get props => [date, status, shift, extraHours];
+  List<Object?> get props => [date, status, shift];
 }
 
 extension GuardAttendanceShiftX on GuardAttendanceShift {

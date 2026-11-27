@@ -7,9 +7,9 @@ final class GuardEmployeeDetailModel extends Equatable {
     required this.id,
     required this.name,
     required this.mobile,
-    required this.workLocation,
+    required this.companyId,
+    required this.companyName,
     required this.dailySalary,
-    required this.extraHourRate,
     required this.attendance,
     this.photoUrl,
     this.address,
@@ -38,9 +38,9 @@ final class GuardEmployeeDetailModel extends Equatable {
       id: _readInt(root['id']),
       name: (root['name'] ?? '').toString(),
       mobile: (root['mobile'] ?? '').toString(),
-      workLocation: (root['work_location'] ?? '').toString(),
+      companyId: _readInt(root['company_id']),
+      companyName: (root['company_name'] ?? '').toString(),
       dailySalary: _readDouble(root['daily_salary']),
-      extraHourRate: _readDouble(root['extra_hour_rate']),
       photoUrl: resolvePhotoUrl(_optionalString(root['photo_url'])),
       address: _optionalString(root['address']),
       attendance: attendance,
@@ -50,9 +50,9 @@ final class GuardEmployeeDetailModel extends Equatable {
   final int id;
   final String name;
   final String mobile;
-  final String workLocation;
+  final int companyId;
+  final String companyName;
   final double dailySalary;
-  final double extraHourRate;
   final String? photoUrl;
   final String? address;
   final List<AttendanceModel> attendance;
@@ -62,9 +62,9 @@ final class GuardEmployeeDetailModel extends Equatable {
       id: id,
       name: name,
       mobile: mobile,
-      workLocation: workLocation,
+      companyId: companyId,
+      companyName: companyName,
       dailySalary: dailySalary,
-      extraHourRate: extraHourRate,
       photoUrl: photoUrl,
       address: address,
       attendance: attendance.map((item) => item.toEntity()).toList(),
@@ -76,9 +76,9 @@ final class GuardEmployeeDetailModel extends Equatable {
         id,
         name,
         mobile,
-        workLocation,
+        companyId,
+        companyName,
         dailySalary,
-        extraHourRate,
         photoUrl,
         address,
         attendance,

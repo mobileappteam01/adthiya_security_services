@@ -42,7 +42,6 @@ abstract final class AppEnvironment {
   static bool get enableCrashReporting => config.enableCrashReporting;
   static bool get enableAddGuard => config.enableAddGuard;
   static bool get enableReports => config.enableReports;
-  static bool get enableExtraHours => config.enableExtraHours;
   static bool get enableNotifications => config.enableNotifications;
   static bool get enableGuardProfileCall => config.enableGuardProfileCall;
   static bool get enableGuardProfileMessage =>

@@ -8,6 +8,7 @@ import 'package:adithya_security_services/features/authentication/domain/usecase
 import 'package:adithya_security_services/features/authentication/presentation/bloc/authentication_bloc.dart';
 import 'package:adithya_security_services/features/authentication/presentation/pages/login_page.dart';
 import 'package:adithya_security_services/features/authentication/presentation/pages/splash_page.dart';
+import 'package:adithya_security_services/features/companies/presentation/pages/company_list_page.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:adithya_security_services/features/guards/presentation/pages/add_guard_page.dart';
 import 'package:adithya_security_services/features/guards/presentation/pages/edit_guard_page.dart';
@@ -68,8 +69,9 @@ class AppRouter {
           onNavReports: () => context.go(AppRoutes.reports),
           onNavProfile: () => context.go(AppRoutes.profile),
           onViewAllGuards: () => context.go(AppRoutes.guards),
-          onViewEmployee: (guardId) => context.push(
-            AppRoutes.guardProfilePath(guardId),
+          onSeeAllCompanies: () => context.go(AppRoutes.guards),
+          onViewCompany: (companyId) => context.push(
+            AppRoutes.companyGuardsPath(companyId),
           ),
           onFabPressed: () => context.push(AppRoutes.addGuard),
           onNotifications: () => context.push(AppRoutes.notifications),
@@ -78,14 +80,36 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.guards,
         name: AppRouteNames.guards,
-        builder: (context, state) => GuardsPage(
-          onViewProfile: (guardId) => context.push(
-            AppRoutes.guardProfilePath(guardId),
-          ),
+        builder: (context, state) => CompanyListPage(
+          onCompanySelected: (companyId) {
+            // Name is resolved on the company list tile path; dashboard taps
+            // use companyId only per CompanyNavigationContract.
+            context.push(AppRoutes.companyGuardsPath(companyId));
+          },
           onNavReports: () => context.go(AppRoutes.reports),
           onNavProfile: () => context.go(AppRoutes.profile),
           onFabPressed: () => context.push(AppRoutes.addGuard),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.companyGuards,
+        name: AppRouteNames.companyGuards,
+        builder: (context, state) {
+          final companyId =
+              int.tryParse(state.pathParameters['companyId'] ?? '') ?? 0;
+          final companyName = state.uri.queryParameters['name'];
+          return GuardsPage(
+            companyId: companyId,
+            companyName: companyName,
+            onViewProfile: (guardId) => context.push(
+              AppRoutes.guardProfilePath(guardId),
+            ),
+            onNavCompanies: () => context.go(AppRoutes.guards),
+            onNavReports: () => context.go(AppRoutes.reports),
+            onNavProfile: () => context.go(AppRoutes.profile),
+            onFabPressed: () => context.push(AppRoutes.addGuard),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.addGuard,

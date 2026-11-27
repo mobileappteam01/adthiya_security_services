@@ -11,16 +11,14 @@ final class GuardEmployee extends Equatable {
     required this.name,
     required this.attendanceStatus,
     required this.hasAttendanceRecord,
-    required this.hasOvertimeRecord,
     this.code,
     this.mobile,
     this.photoUrl,
-    this.workLocation,
+    this.companyId,
+    this.companyName,
     this.shiftLabel,
     this.todayShift,
     this.dailySalary,
-    this.extraHourRate,
-    this.overtimeHours,
     this.attendance = const [],
   });
 
@@ -29,10 +27,10 @@ final class GuardEmployee extends Equatable {
   final String? code;
   final String? mobile;
   final String? photoUrl;
-  final String? workLocation;
+  final int? companyId;
+  final String? companyName;
   final String? shiftLabel;
   final double? dailySalary;
-  final double? extraHourRate;
   final GuardAttendanceStatus attendanceStatus;
 
   /// Today's attendance shift when status is present; otherwise `null`.
@@ -40,13 +38,9 @@ final class GuardEmployee extends Equatable {
 
   /// `true` when today's attendance already exists (selector locked).
   final bool hasAttendanceRecord;
-  final double? overtimeHours;
-  final bool hasOvertimeRecord;
 
   /// Full attendance history from the API (newest-first when provided).
   final List<GuardAttendanceRecord> attendance;
-
-  bool get hasOvertime => (overtimeHours ?? 0) > 0;
 
   String get displayId => code ?? id.toString();
 
@@ -59,16 +53,14 @@ final class GuardEmployee extends Equatable {
     String? code,
     String? mobile,
     String? photoUrl,
-    String? workLocation,
+    int? companyId,
+    String? companyName,
     String? shiftLabel,
     double? dailySalary,
-    double? extraHourRate,
     GuardAttendanceStatus? attendanceStatus,
     GuardAttendanceShift? todayShift,
     bool clearTodayShift = false,
     bool? hasAttendanceRecord,
-    double? overtimeHours,
-    bool? hasOvertimeRecord,
     List<GuardAttendanceRecord>? attendance,
   }) {
     return GuardEmployee(
@@ -77,15 +69,13 @@ final class GuardEmployee extends Equatable {
       code: code ?? this.code,
       mobile: mobile ?? this.mobile,
       photoUrl: photoUrl ?? this.photoUrl,
-      workLocation: workLocation ?? this.workLocation,
+      companyId: companyId ?? this.companyId,
+      companyName: companyName ?? this.companyName,
       shiftLabel: shiftLabel ?? this.shiftLabel,
       dailySalary: dailySalary ?? this.dailySalary,
-      extraHourRate: extraHourRate ?? this.extraHourRate,
       attendanceStatus: attendanceStatus ?? this.attendanceStatus,
       todayShift: clearTodayShift ? null : (todayShift ?? this.todayShift),
       hasAttendanceRecord: hasAttendanceRecord ?? this.hasAttendanceRecord,
-      overtimeHours: overtimeHours ?? this.overtimeHours,
-      hasOvertimeRecord: hasOvertimeRecord ?? this.hasOvertimeRecord,
       attendance: attendance ?? this.attendance,
     );
   }
@@ -97,15 +87,13 @@ final class GuardEmployee extends Equatable {
         code,
         mobile,
         photoUrl,
-        workLocation,
+        companyId,
+        companyName,
         shiftLabel,
         todayShift,
         dailySalary,
-        extraHourRate,
         attendanceStatus,
         hasAttendanceRecord,
-        overtimeHours,
-        hasOvertimeRecord,
         attendance,
       ];
 }

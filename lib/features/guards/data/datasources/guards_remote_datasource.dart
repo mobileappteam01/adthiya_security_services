@@ -26,16 +26,4 @@ abstract interface class GuardsRemoteDataSource {
     required GuardAttendanceStatus status,
     GuardAttendanceShift? shift,
   });
-
-  Future<void> createOvertime({
-    required int employeeId,
-    required String date,
-    required double hours,
-  });
-
-  Future<void> updateOvertime({
-    required int employeeId,
-    required String date,
-    required double hours,
-  });
 }

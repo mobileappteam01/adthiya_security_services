@@ -31,11 +31,6 @@ void main() {
         GuardsApiPaths.attendanceForDate(12, '2026-07-27'),
         'employees/12/attendance/2026-07-27',
       );
-      expect(GuardsApiPaths.overtime(12), 'employees/12/overtime');
-      expect(
-        GuardsApiPaths.overtimeForDate(12, '2026-07-27'),
-        'employees/12/overtime/2026-07-27',
-      );
       expect(SupportTicketsApiPaths.tickets, 'tickets');
       expect(SupportTicketsApiPaths.ticketDetail(3), 'tickets/3');
       expect(SupportTicketsApiPaths.ticketMessages(3), 'tickets/3/messages');
@@ -67,7 +62,7 @@ void main() {
       expect(payload['shift'], 'both');
     });
 
-    test('absent omits shift key (does not send null)', () {
+    test('absent sends shift: null', () {
       final payload = GuardsRemoteDataSourceImpl.attendancePayload(
         date: '2026-07-27',
         status: GuardAttendanceStatus.absent,
@@ -76,8 +71,8 @@ void main() {
       expect(payload, <String, dynamic>{
         'date': '2026-07-27',
         'status': 'absent',
+        'shift': null,
       });
-      expect(payload.containsKey('shift'), isFalse);
     });
 
     test('update payload omits date', () {
@@ -93,35 +88,37 @@ void main() {
         'shift': 'night',
       });
     });
+
+    test('payload never includes overtime or extra_hours', () {
+      final present = GuardsRemoteDataSourceImpl.attendancePayload(
+        date: '2026-07-27',
+        status: GuardAttendanceStatus.present,
+        shift: GuardAttendanceShift.day,
+      );
+      final absent = GuardsRemoteDataSourceImpl.attendancePayload(
+        date: '2026-07-27',
+        status: GuardAttendanceStatus.absent,
+      );
+
+      expect(present.containsKey('hours'), isFalse);
+      expect(present.containsKey('extra_hours'), isFalse);
+      expect(present.containsKey('overtime'), isFalse);
+      expect(absent.containsKey('hours'), isFalse);
+      expect(absent.containsKey('extra_hours'), isFalse);
+    });
   });
 
-  group('GuardEmployeeModel overtime detection', () {
-    test('extra_hours: 0 is not an overtime record (avoids PUT 404)', () {
+  group('GuardEmployeeModel company + attendance mapping', () {
+    test('maps company_id / company_name and ignores extra_hours', () {
       final today = _todayIso();
       final model = GuardEmployeeModel.fromJson(<String, dynamic>{
         'id': 1,
         'name': 'Suresh',
-        'attendance': [
-          <String, dynamic>{
-            'date': today,
-            'status': 'present',
-            'shift': 'day',
-            'extra_hours': 0,
-          },
-        ],
-      });
-
-      expect(model.hasAttendanceRecord, isTrue);
-      expect(model.hasOvertimeRecord, isFalse);
-      expect(model.attendanceStatus, GuardAttendanceStatus.present);
-      expect(model.todayShift, GuardAttendanceShift.day);
-    });
-
-    test('extra_hours > 0 marks overtime recorded', () {
-      final today = _todayIso();
-      final model = GuardEmployeeModel.fromJson(<String, dynamic>{
-        'id': 1,
-        'name': 'Suresh',
+        'mobile': '9000000001',
+        'company_id': 7,
+        'company_name': 'Acme Security',
+        'daily_salary': 500.0,
+        'photo_url': '/storage/employees/photos/xxx.jpg',
         'attendance': [
           <String, dynamic>{
             'date': today,
@@ -132,28 +129,74 @@ void main() {
         ],
       });
 
-      expect(model.hasOvertimeRecord, isTrue);
-      expect(model.overtimeHours, 2.5);
+      expect(model.companyId, 7);
+      expect(model.companyName, 'Acme Security');
+      expect(model.dailySalary, 500.0);
+      expect(model.hasAttendanceRecord, isTrue);
+      expect(model.attendanceStatus, GuardAttendanceStatus.present);
+      expect(model.todayShift, GuardAttendanceShift.day);
+      expect(model.attendance.single.shift, GuardAttendanceShift.day);
     });
 
-    test('absent day has null shift and no overtime record', () {
+    test('absent day has null shift', () {
       final today = _todayIso();
       final model = GuardEmployeeModel.fromJson(<String, dynamic>{
         'id': 1,
         'name': 'Suresh',
+        'company_id': 7,
+        'company_name': 'Acme Security',
         'attendance': [
           <String, dynamic>{
             'date': today,
             'status': 'absent',
             'shift': null,
-            'extra_hours': 0,
           },
         ],
       });
 
       expect(model.attendanceStatus, GuardAttendanceStatus.absent);
       expect(model.todayShift, isNull);
-      expect(model.hasOvertimeRecord, isFalse);
+    });
+
+    test('does not map work_location', () {
+      final model = GuardEmployeeModel.fromJson(<String, dynamic>{
+        'id': 1,
+        'name': 'Suresh',
+        'company_id': 3,
+        'company_name': 'North Gate Co',
+        'work_location': 'Gate A - Tech Park',
+        'attendance': <dynamic>[],
+      });
+
+      expect(model.companyName, 'North Gate Co');
+      expect(model.companyId, 3);
+    });
+  });
+
+  group('GuardEmployeeDetailModel company mapping', () {
+    test('maps company fields instead of work_location', () {
+      final model = GuardEmployeeDetailModel.fromJson(
+        <String, dynamic>{
+          'success': true,
+          'data': <String, dynamic>{
+            'id': 12,
+            'name': 'Suresh',
+            'mobile': '9000000001',
+            'company_id': 7,
+            'company_name': 'Acme Security',
+            'daily_salary': 500.0,
+            'photo_url': null,
+            'address': 'Bangalore',
+            'attendance': <dynamic>[],
+          },
+        },
+        resolvePhotoUrl: (url) => url,
+      );
+
+      expect(model.companyId, 7);
+      expect(model.companyName, 'Acme Security');
+      expect(model.dailySalary, 500.0);
+      expect(model.toEntity().companyName, 'Acme Security');
     });
   });
 
@@ -201,28 +244,6 @@ void main() {
       expect(updated.todayShift, isNull);
       expect(remote.createAttendanceCalls, 1);
       expect(remote.lastAttendanceShift, isNull);
-    });
-
-    test('saveOvertime always POSTs even when hasOvertimeRecord is true',
-        () async {
-      final employee = _employee(
-        hasAttendanceRecord: true,
-        hasOvertimeRecord: true,
-        attendanceStatus: GuardAttendanceStatus.present,
-        overtimeHours: 1,
-        todayShift: GuardAttendanceShift.day,
-      );
-
-      final result = await repository.saveOvertime(
-        employee: employee,
-        hours: 2.5,
-        date: '2026-07-27',
-      );
-
-      expect(result, isA<Success<GuardEmployee>>());
-      expect(remote.createOvertimeCalls, 1);
-      expect(remote.updateOvertimeCalls, 0);
-      expect(remote.lastOvertimeHours, 2.5);
     });
   });
 
@@ -288,19 +309,15 @@ String _todayIso() {
 
 GuardEmployee _employee({
   bool hasAttendanceRecord = false,
-  bool hasOvertimeRecord = false,
   GuardAttendanceStatus attendanceStatus = GuardAttendanceStatus.unmarked,
   GuardAttendanceShift? todayShift,
-  double? overtimeHours,
 }) {
   return GuardEmployee(
     id: 1,
     name: 'Suresh',
     attendanceStatus: attendanceStatus,
     todayShift: todayShift,
-    overtimeHours: overtimeHours,
     hasAttendanceRecord: hasAttendanceRecord,
-    hasOvertimeRecord: hasOvertimeRecord,
     attendance: const [],
   );
 }
@@ -308,10 +325,7 @@ GuardEmployee _employee({
 class _FakeGuardsRemote implements GuardsRemoteDataSource {
   int createAttendanceCalls = 0;
   int updateAttendanceCalls = 0;
-  int createOvertimeCalls = 0;
-  int updateOvertimeCalls = 0;
   GuardAttendanceShift? lastAttendanceShift;
-  double? lastOvertimeHours;
 
   @override
   Future<void> createAttendance({
@@ -332,25 +346,6 @@ class _FakeGuardsRemote implements GuardsRemoteDataSource {
     GuardAttendanceShift? shift,
   }) async {
     updateAttendanceCalls++;
-  }
-
-  @override
-  Future<void> createOvertime({
-    required int employeeId,
-    required String date,
-    required double hours,
-  }) async {
-    createOvertimeCalls++;
-    lastOvertimeHours = hours;
-  }
-
-  @override
-  Future<void> updateOvertime({
-    required int employeeId,
-    required String date,
-    required double hours,
-  }) async {
-    updateOvertimeCalls++;
   }
 
   @override
@@ -395,15 +390,6 @@ class _FakeGuardsRepository implements GuardsRepository {
     required int page,
     required int perPage,
     String? search,
-  }) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<Result<GuardEmployee>> saveOvertime({
-    required GuardEmployee employee,
-    required double hours,
-    required String date,
   }) {
     throw UnimplementedError();
   }

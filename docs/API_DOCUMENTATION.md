@@ -251,9 +251,10 @@ Returns today's operational snapshot for the authenticated agent (scoped to thei
       "not_marked_today": 2,
       "attendance_coverage_percent": 80.0
     },
-    "location_summary": [
+    "company_summary": [
       {
-        "work_location": "Gate A - Tech Park",
+        "company_id": 7,
+        "company_name": "Acme Security",
         "total_employees": 4,
         "present": 3,
         "absent": 0,
@@ -264,7 +265,8 @@ Returns today's operational snapshot for the authenticated agent (scoped to thei
       {
         "id": 12,
         "name": "Suresh",
-        "work_location": "Gate A - Tech Park",
+        "company_id": 7,
+        "company_name": "Acme Security",
         "photo_url": "/storage/employees/photos/xxx.jpg",
         "today_status": "present",
         "shift": "day"
@@ -272,7 +274,8 @@ Returns today's operational snapshot for the authenticated agent (scoped to thei
       {
         "id": 13,
         "name": "Ramesh",
-        "work_location": "Gate B",
+        "company_id": 8,
+        "company_name": "North Gate Co",
         "photo_url": null,
         "today_status": null,
         "shift": null
@@ -291,8 +294,16 @@ Returns today's operational snapshot for the authenticated agent (scoped to thei
 | `stats.absent_today` | integer | Marked Absent today |
 | `stats.not_marked_today` | integer | Not yet marked today |
 | `stats.attendance_coverage_percent` | float | `(present + absent) / total * 100` |
-| `location_summary` | array | Attendance breakdown by work location |
+| `company_summary` | array | Attendance breakdown by company |
+| `company_summary[].company_id` | integer | Company ID |
+| `company_summary[].company_name` | string | Company display name |
+| `company_summary[].total_employees` | integer | Employees for this company |
+| `company_summary[].present` | integer | Present today |
+| `company_summary[].absent` | integer | Absent today |
+| `company_summary[].not_marked` | integer | Not marked today |
 | `employees_today` | array | All assigned employees with today's status |
+| `employees_today[].company_id` | integer | Company ID |
+| `employees_today[].company_name` | string | Company display name |
 | `employees_today[].today_status` | string \| null | `present`, `absent`, or `null` if not marked |
 | `employees_today[].shift` | string \| null | `day`, `night`, `both` when present; `null` when absent or not marked |
 
@@ -329,7 +340,8 @@ Returns only **active** employees assigned to the authenticated agent.
       "id": 12,
       "name": "Suresh",
       "mobile": "9000000001",
-      "work_location": "Gate A - Tech Park",
+      "company_id": 7,
+      "company_name": "Acme Security",
       "daily_salary": 500.0,
       "photo_url": "/storage/employees/photos/xxx.jpg",
       "attendance": [
@@ -346,7 +358,8 @@ Returns only **active** employees assigned to the authenticated agent.
 | `id` | integer | Employee ID (use in URL paths) |
 | `name` | string | Full name |
 | `mobile` | string | Contact number |
-| `work_location` | string | Deployment site |
+| `company_id` | integer | Company ID |
+| `company_name` | string | Company display name |
 | `daily_salary` | float | Pay **per shift** in INR (`both` = 2×) |
 | `photo_url` | string \| null | Relative path; prefix with server base URL |
 | `attendance` | array | Today's attendance only (empty if not marked) |
@@ -374,7 +387,8 @@ Returns only **active** employees assigned to the authenticated agent.
     "id": 12,
     "name": "Suresh",
     "mobile": "9000000001",
-    "work_location": "Gate A - Tech Park",
+    "company_id": 7,
+    "company_name": "Acme Security",
     "daily_salary": 500.0,
     "photo_url": "/storage/employees/photos/xxx.jpg",
     "address": "Bangalore",
@@ -389,6 +403,8 @@ Returns only **active** employees assigned to the authenticated agent.
 
 | Field | Type | Notes |
 |-------|------|-------|
+| `company_id` | integer | Company ID |
+| `company_name` | string | Company display name |
 | `attendance` | array | Last 30 days, newest first |
 | `attendance[].date` | string | `Y-m-d` format |
 | `attendance[].status` | string | `present` or `absent` |
@@ -990,6 +1006,7 @@ curl -X POST http://localhost/Adithya-Security-Services/public/api/v1/agent/empl
 | 2026-08-06 | v1.3 | Attendance **shift** (`day` / `night` / `both`) required when Present |
 | 2026-08-10 | v1.4 | Removed overtime / extra hours; salary is shift-based only |
 | 2026-08-10 | v1.5 | Added public `GET /app-update`; docs synced to live routes (12 endpoints); clarified assignment 404 payloads |
+| 2026-09-21 | v1.6 | Replaced `work_location` with `company_id` / `company_name`; dashboard `location_summary` → `company_summary` |
 
 
 

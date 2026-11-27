@@ -6,14 +6,15 @@ import 'package:adithya_security_services/features/app_update/presentation/bloc/
 import 'package:adithya_security_services/features/app_update/presentation/bloc/app_update_event.dart';
 import 'package:adithya_security_services/features/app_update/presentation/bloc/app_update_state.dart';
 import 'package:adithya_security_services/features/app_update/presentation/widgets/app_update_dialog.dart';
+import 'package:adithya_security_services/features/companies/presentation/contracts/company_navigation_contract.dart';
 import 'package:adithya_security_services/features/dashboard/domain/entities/dashboard_snapshot.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/bloc/dashboard_event.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/bloc/dashboard_state.dart';
+import 'package:adithya_security_services/features/dashboard/presentation/widgets/company_summary_tile.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/dashboard_header.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/kpi_stat_card.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/quick_action_tile.dart';
-import 'package:adithya_security_services/features/dashboard/presentation/widgets/team_member_tile.dart';
 import 'package:adithya_security_services/features/dashboard/presentation/widgets/todays_attendance_card.dart';
 import 'package:adithya_security_services/shared/widgets/agent_bottom_nav.dart';
 import 'package:adithya_security_services/shared/widgets/app_loader.dart';
@@ -33,8 +34,8 @@ class DashboardPage extends StatefulWidget {
     this.onMarkAttendance,
     this.onViewAllGuards,
     this.onAssignSite,
-    this.onSeeAllTeam,
-    this.onViewEmployee,
+    this.onSeeAllCompanies,
+    this.onViewCompany,
     this.onFabPressed,
     this.onNavGuards,
     this.onNavReports,
@@ -47,8 +48,8 @@ class DashboardPage extends StatefulWidget {
   final VoidCallback? onMarkAttendance;
   final VoidCallback? onViewAllGuards;
   final VoidCallback? onAssignSite;
-  final VoidCallback? onSeeAllTeam;
-  final ValueChanged<String>? onViewEmployee;
+  final VoidCallback? onSeeAllCompanies;
+  final OnCompanySelected? onViewCompany;
   final VoidCallback? onFabPressed;
   final VoidCallback? onNavGuards;
   final VoidCallback? onNavReports;
@@ -177,7 +178,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       DashboardEmpty() => EmptyView(
                           title: 'No dashboard data',
                           message:
-                              'No assigned employees were found for today.',
+                              'No assigned companies or employees were found for today.',
                           actionLabel: 'Refresh',
                           onAction: () =>
                               _bloc.add(const DashboardRefreshed()),
@@ -188,10 +189,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           onMarkAttendance: widget.onMarkAttendance ?? () {},
                           onViewAllGuards: widget.onViewAllGuards ?? () {},
                           onAssignSite: widget.onAssignSite ?? () {},
-                          onSeeAllTeam: widget.onSeeAllTeam ??
+                          onSeeAllCompanies: widget.onSeeAllCompanies ??
                               widget.onViewAllGuards ??
                               () {},
-                          onViewEmployee: widget.onViewEmployee ?? (_) {},
+                          onViewCompany: widget.onViewCompany ?? (_) {},
                           onRefresh: () async {
                             _bloc.add(const DashboardRefreshed());
                             await _bloc.stream.firstWhere(
@@ -220,8 +221,8 @@ class _DashboardBody extends StatelessWidget {
     required this.onMarkAttendance,
     required this.onViewAllGuards,
     required this.onAssignSite,
-    required this.onSeeAllTeam,
-    required this.onViewEmployee,
+    required this.onSeeAllCompanies,
+    required this.onViewCompany,
     required this.onRefresh,
   });
 
@@ -230,8 +231,8 @@ class _DashboardBody extends StatelessWidget {
   final VoidCallback onMarkAttendance;
   final VoidCallback onViewAllGuards;
   final VoidCallback onAssignSite;
-  final VoidCallback onSeeAllTeam;
-  final ValueChanged<String> onViewEmployee;
+  final VoidCallback onSeeAllCompanies;
+  final OnCompanySelected onViewCompany;
   final Future<void> Function() onRefresh;
 
   @override
@@ -276,13 +277,13 @@ class _DashboardBody extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _KpiGrid(stats: snapshot.stats),
-                          if (snapshot.locationSummary.isNotEmpty) ...[
+                          if (snapshot.companySummary.isNotEmpty) ...[
                             const SizedBox(height: AppSpacing.lg),
                             TodaysAttendanceCard(
-                              labels: snapshot.locationSummary
-                                  .map(_shortLocationLabel)
+                              labels: snapshot.companySummary
+                                  .map(_shortCompanyLabel)
                                   .toList(),
-                              values: snapshot.locationSummary
+                              values: snapshot.companySummary
                                   .map((item) => item.present.toDouble())
                                   .toList(),
                               periodLabel: snapshot.date,
@@ -306,14 +307,14 @@ class _DashboardBody extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  "Today's Team",
+                                  "Today's Companies",
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
                               TextButton(
-                                onPressed: onSeeAllTeam,
+                                onPressed: onSeeAllCompanies,
                                 child: Text(
                                   'See All',
                                   style: theme.textTheme.labelLarge?.copyWith(
@@ -325,9 +326,9 @@ class _DashboardBody extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.xs),
-                          _TodaysTeamList(
-                            employees: snapshot.employeesToday,
-                            onViewEmployee: onViewEmployee,
+                          _TodaysCompaniesList(
+                            companies: snapshot.companySummary,
+                            onViewCompany: onViewCompany,
                           ),
                         ],
                       ),
@@ -353,8 +354,8 @@ class _DashboardBody extends StatelessWidget {
     return 'Good Evening';
   }
 
-  static String _shortLocationLabel(DashboardLocationSummary item) {
-    final raw = item.workLocation.trim();
+  static String _shortCompanyLabel(CompanySummary item) {
+    final raw = item.companyName.trim();
     if (raw.length <= 10) {
       return raw;
     }
@@ -378,6 +379,9 @@ class _KpiGrid extends StatelessWidget {
     final absentPct = total == 0
         ? '0%'
         : '${((stats.absentToday / total) * 100).toStringAsFixed(1)}%';
+    final notMarkedPct = total == 0
+        ? '0%'
+        : '${((stats.notMarkedToday / total) * 100).toStringAsFixed(1)}%';
 
     final cards = <Widget>[
       KpiStatCard(
@@ -393,7 +397,7 @@ class _KpiGrid extends StatelessWidget {
         onTap: () {},
       ),
       KpiStatCard(
-        title: 'Present Today',
+        title: 'Present',
         value: '${stats.presentToday}',
         backgroundColor: semantic.successContainer,
         borderColor: semantic.success.withOpacity(0.28),
@@ -406,7 +410,7 @@ class _KpiGrid extends StatelessWidget {
         onTap: () {},
       ),
       KpiStatCard(
-        title: 'Absent Today',
+        title: 'Absent',
         value: '${stats.absentToday}',
         backgroundColor: theme.colorScheme.errorContainer,
         borderColor: theme.colorScheme.error.withOpacity(0.28),
@@ -415,6 +419,19 @@ class _KpiGrid extends StatelessWidget {
           label: absentPct,
           backgroundColor: theme.colorScheme.error.withOpacity(0.14),
           foregroundColor: theme.colorScheme.onErrorContainer,
+        ),
+        onTap: () {},
+      ),
+      KpiStatCard(
+        title: 'Not Marked',
+        value: '${stats.notMarkedToday}',
+        backgroundColor: semantic.warningContainer,
+        borderColor: semantic.warning.withOpacity(0.28),
+        valueColor: semantic.warning,
+        trailing: KpiBadge(
+          label: notMarkedPct,
+          backgroundColor: semantic.warning.withOpacity(0.16),
+          foregroundColor: semantic.onWarningContainer,
         ),
         onTap: () {},
       ),
@@ -459,11 +476,6 @@ class _QuickActionsRow extends StatelessWidget {
         icon: Icons.manage_accounts_outlined,
         onTap: onViewAllGuards,
       ),
-      // QuickActionTile(
-      //   label: 'Assign Site',
-      //   icon: Icons.add_location_alt_outlined,
-      //   onTap: onAssignSite,
-      // ),
     ];
 
     return Row(
@@ -482,39 +494,30 @@ class _QuickActionsRow extends StatelessWidget {
   }
 }
 
-class _TodaysTeamList extends StatelessWidget {
-  const _TodaysTeamList({
-    required this.employees,
-    required this.onViewEmployee,
+class _TodaysCompaniesList extends StatelessWidget {
+  const _TodaysCompaniesList({
+    required this.companies,
+    required this.onViewCompany,
   });
 
-  final List<DashboardEmployeeToday> employees;
-  final ValueChanged<String> onViewEmployee;
+  final List<CompanySummary> companies;
+  final OnCompanySelected onViewCompany;
 
   @override
   Widget build(BuildContext context) {
-    if (employees.isEmpty) {
+    if (companies.isEmpty) {
       return const EmptyView(
-        message: 'No team members for today.',
+        message: 'No companies assigned for today.',
       );
     }
 
     return Column(
       children: [
-        for (var i = 0; i < employees.length; i++) ...[
+        for (var i = 0; i < companies.length; i++) ...[
           if (i > 0) const SizedBox(height: AppSpacing.sm),
-          TeamMemberTile(
-            name: employees[i].name,
-            subtitle:
-                '${employees[i].id} • ${employees[i].workLocation ?? '—'}',
-            status: switch (employees[i].todayStatus) {
-              DashboardEmployeeTodayStatus.present => TeamMemberStatus.present,
-              DashboardEmployeeTodayStatus.absent => TeamMemberStatus.absent,
-              DashboardEmployeeTodayStatus.notMarked => TeamMemberStatus.absent,
-            },
-            avatarUrl: employees[i].photoUrl,
-            onCall: () {},
-            onView: () => onViewEmployee('${employees[i].id}'),
+          CompanySummaryTile(
+            summary: companies[i],
+            onTap: () => onViewCompany(companies[i].companyId),
           ),
         ],
         const SizedBox(height: AppDimensions.iconMd),

@@ -1,4 +1,6 @@
 import 'package:adithya_security_services/features/employees/domain/entities/employee.dart';
+import 'package:adithya_security_services/features/guards/data/models/attendance_model.dart';
+import 'package:adithya_security_services/features/guards/domain/entities/guard_attendance_record.dart';
 import 'package:equatable/equatable.dart';
 
 /// Transport DTO for an assigned employee.
@@ -7,18 +9,40 @@ final class EmployeeModel extends Equatable {
     required this.id,
     required this.name,
     required this.attendanceStatus,
-    this.code,
+    required this.attendance,
+    this.mobile,
     this.photoUrl,
-    this.workLocation,
-    this.shiftLabel,
+    this.companyId,
+    this.companyName,
     this.dailySalary,
-    this.overtimeHours,
   });
 
   factory EmployeeModel.fromJson(
     Map<String, dynamic> json, {
     String? Function(String?)? resolvePhotoUrl,
   }) {
+    final attendance = _parseAttendance(json['attendance']);
+    final todayIso = _todayIsoDate();
+    final todayRecord = _findTodayAttendance(attendance, todayIso) ??
+        (attendance.isNotEmpty ? attendance.first : null);
+
+    final EmployeeAttendanceStatus attendanceStatus;
+    if (todayRecord != null) {
+      attendanceStatus =
+          todayRecord.status == GuardAttendanceDayStatus.present
+              ? EmployeeAttendanceStatus.present
+              : EmployeeAttendanceStatus.absent;
+    } else if (json['attendance'] is List) {
+      attendanceStatus = EmployeeAttendanceStatus.unknown;
+    } else {
+      attendanceStatus = _readAttendanceStatus(
+        json['attendance_status'] ??
+            json['status'] ??
+            json['today_status'] ??
+            json['attendance'],
+      );
+    }
+
     final rawPhoto = _readOptionalString(
       json['photo_url'] ??
           json['photo'] ??
@@ -35,80 +59,70 @@ final class EmployeeModel extends Equatable {
         json['name'] ?? json['full_name'] ?? json['employee_name'],
         field: 'name',
       ),
-      code: _readOptionalString(
-        json['code'] ??
-            json['employee_code'] ??
-            json['employee_id'] ??
-            json['guard_id'],
-      ),
+      mobile: _readOptionalString(json['mobile'] ?? json['phone']),
       photoUrl: resolvedPhoto,
-      workLocation: _readOptionalString(
-        json['work_location'] ??
-            json['location'] ??
-            json['site'] ??
-            json['assigned_location'],
-      ),
-      shiftLabel: _readOptionalString(
-        json['shift'] ?? json['shift_label'] ?? json['shift_name'],
-      ),
+      companyId: _readOptionalInt(json['company_id']),
+      companyName: _readOptionalString(json['company_name']),
       dailySalary: _readOptionalDouble(
         json['daily_salary'] ?? json['salary'] ?? json['wage'],
       ),
-      attendanceStatus: _readAttendanceStatus(
-        json['attendance_status'] ??
-            json['status'] ??
-            json['today_status'] ??
-            json['attendance'],
-      ),
-      overtimeHours: _readOptionalDouble(
-        json['overtime_hours'] ??
-            json['extra_hours'] ??
-            json['overtime'] ??
-            json['ot_hours'],
-      ),
+      attendanceStatus: attendanceStatus,
+      attendance: attendance,
     );
   }
 
   final int id;
   final String name;
-  final String? code;
+  final String? mobile;
   final String? photoUrl;
-  final String? workLocation;
-  final String? shiftLabel;
+  final int? companyId;
+  final String? companyName;
   final double? dailySalary;
   final EmployeeAttendanceStatus attendanceStatus;
-  final double? overtimeHours;
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'name': name,
-      if (code != null) 'code': code,
-      if (photoUrl != null) 'photo_url': photoUrl,
-      if (workLocation != null) 'work_location': workLocation,
-      if (shiftLabel != null) 'shift': shiftLabel,
-      if (dailySalary != null) 'daily_salary': dailySalary,
-      'attendance_status': switch (attendanceStatus) {
-        EmployeeAttendanceStatus.present => 'present',
-        EmployeeAttendanceStatus.absent => 'absent',
-        EmployeeAttendanceStatus.unknown => 'unknown',
-      },
-      if (overtimeHours != null) 'overtime_hours': overtimeHours,
-    };
-  }
+  final List<AttendanceModel> attendance;
 
   Employee toEntity() {
     return Employee(
       id: id,
       name: name,
-      code: code,
+      mobile: mobile,
       photoUrl: photoUrl,
-      workLocation: workLocation,
-      shiftLabel: shiftLabel,
+      companyId: companyId,
+      companyName: companyName,
       dailySalary: dailySalary,
       attendanceStatus: attendanceStatus,
-      overtimeHours: overtimeHours,
+      attendance: attendance.map((item) => item.toEntity()).toList(),
     );
+  }
+
+  static List<AttendanceModel> _parseAttendance(Object? raw) {
+    if (raw is! List) {
+      return const [];
+    }
+    return raw
+        .whereType<Map<dynamic, dynamic>>()
+        .map((item) => AttendanceModel.fromJson(Map<String, dynamic>.from(item)))
+        .where((item) => item.date.isNotEmpty)
+        .toList();
+  }
+
+  static AttendanceModel? _findTodayAttendance(
+    List<AttendanceModel> attendance,
+    String todayIso,
+  ) {
+    for (final item in attendance) {
+      if (item.date == todayIso) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  static String _todayIsoDate() {
+    final now = DateTime.now();
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    return '${now.year}-$month-$day';
   }
 
   static int _readInt(Object? value) {
@@ -122,6 +136,22 @@ final class EmployeeModel extends Equatable {
       return int.parse(value);
     }
     throw FormatException('Expected int for employee id, got: $value');
+  }
+
+  static int? _readOptionalInt(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    if (value is String) {
+      return int.tryParse(value.trim());
+    }
+    return null;
   }
 
   static String _readString(Object? value, {required String field}) {
@@ -152,10 +182,6 @@ final class EmployeeModel extends Equatable {
     if (value is String) {
       return double.tryParse(value);
     }
-    if (value is Map) {
-      final hours = value['hours'] ?? value['hr'] ?? value['value'];
-      return _readOptionalDouble(hours);
-    }
     return null;
   }
 
@@ -179,12 +205,12 @@ final class EmployeeModel extends Equatable {
   List<Object?> get props => [
         id,
         name,
-        code,
+        mobile,
         photoUrl,
-        workLocation,
-        shiftLabel,
+        companyId,
+        companyName,
         dailySalary,
         attendanceStatus,
-        overtimeHours,
+        attendance,
       ];
 }

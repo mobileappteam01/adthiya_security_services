@@ -1,4 +1,3 @@
-import 'package:adithya_security_services/core/utils/decimal_hours_duration.dart';
 import 'package:adithya_security_services/features/guards/domain/entities/guard_attendance_record.dart';
 import 'package:adithya_security_services/features/guards/domain/entities/guard_employee.dart';
 import 'package:equatable/equatable.dart';
@@ -11,21 +10,23 @@ sealed class GuardsEvent extends Equatable {
 }
 
 final class GuardsListRequested extends GuardsEvent {
-  const GuardsListRequested({this.search});
+  const GuardsListRequested({this.search, this.companyId});
 
   final String? search;
+  final int? companyId;
 
   @override
-  List<Object?> get props => [search];
+  List<Object?> get props => [search, companyId];
 }
 
 final class GuardsListRefreshed extends GuardsEvent {
-  const GuardsListRefreshed({this.search});
+  const GuardsListRefreshed({this.search, this.companyId});
 
   final String? search;
+  final int? companyId;
 
   @override
-  List<Object?> get props => [search];
+  List<Object?> get props => [search, companyId];
 }
 
 final class GuardsSearchChanged extends GuardsEvent {
@@ -57,19 +58,6 @@ final class GuardsAttendanceMarked extends GuardsEvent {
   List<Object?> get props => [employeeId, status, shift];
 }
 
-final class GuardsOvertimeSubmitted extends GuardsEvent {
-  const GuardsOvertimeSubmitted({
-    required this.employeeId,
-    required this.hours,
-  });
-
-  final int employeeId;
-  final double hours;
-
-  @override
-  List<Object?> get props => [employeeId, hours];
-}
-
 final class GuardsCardMessageCleared extends GuardsEvent {
   const GuardsCardMessageCleared(this.employeeId);
 
@@ -85,10 +73,8 @@ final class GuardCardViewData extends Equatable {
     required this.employee,
     required this.todayAttendanceStatus,
     required this.isAttendanceLoading,
-    required this.isOvertimeLoading,
     required this.isTodayAttendanceLocked,
     this.todayShift,
-    this.todayExtraHours,
     this.errorMessage,
   });
 
@@ -100,44 +86,18 @@ final class GuardCardViewData extends Equatable {
   /// Today's present shift; `null` when absent / unmarked.
   final GuardAttendanceShift? todayShift;
 
-  /// Today's `extra_hours` from attendance; `null` when absent.
-  final double? todayExtraHours;
-
   final bool isAttendanceLoading;
-  final bool isOvertimeLoading;
 
   /// Whether today's attendance already exists and must not be changed.
   final bool isTodayAttendanceLocked;
   final String? errorMessage;
-
-  /// Hours part for the Extra Hours editor; `null` when no today value.
-  String? get todayExtraHoursHoursLabel {
-    final parts = todayExtraHoursParts;
-    return parts?.$1.toString();
-  }
-
-  /// Minutes part for the Extra Hours editor; `null` when no today value.
-  String? get todayExtraHoursMinutesLabel {
-    final parts = todayExtraHoursParts;
-    return parts?.$2.toString();
-  }
-
-  (int, int)? get todayExtraHoursParts {
-    final value = todayExtraHours;
-    if (value == null) {
-      return null;
-    }
-    return DecimalHoursDuration.toParts(value);
-  }
 
   @override
   List<Object?> get props => [
         employee,
         todayAttendanceStatus,
         todayShift,
-        todayExtraHours,
         isAttendanceLoading,
-        isOvertimeLoading,
         isTodayAttendanceLocked,
         errorMessage,
       ];

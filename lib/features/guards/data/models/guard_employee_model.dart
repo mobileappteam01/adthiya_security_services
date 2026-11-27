@@ -10,17 +10,15 @@ final class GuardEmployeeModel extends Equatable {
     required this.name,
     required this.attendanceStatus,
     required this.hasAttendanceRecord,
-    required this.hasOvertimeRecord,
     required this.attendance,
     this.code,
     this.mobile,
     this.photoUrl,
-    this.workLocation,
+    this.companyId,
+    this.companyName,
     this.shiftLabel,
     this.todayShift,
     this.dailySalary,
-    this.extraHourRate,
-    this.overtimeHours,
   });
 
   factory GuardEmployeeModel.fromJson(
@@ -46,35 +44,12 @@ final class GuardEmployeeModel extends Equatable {
           : GuardAttendanceStatus.absent;
       hasAttendanceRecord = true;
     } else if (json['attendance'] is List) {
-      // Explicit empty / no-today history from the new API.
       attendanceStatus = GuardAttendanceStatus.unmarked;
       hasAttendanceRecord = false;
     } else {
       attendanceStatus = legacyStatus;
       hasAttendanceRecord = legacyStatus != GuardAttendanceStatus.unmarked;
     }
-
-    final legacyOvertimeHours = _readOptionalDouble(
-      json['overtime_hours'] ??
-          json['extra_hours'] ??
-          json['overtime'] ??
-          json['ot_hours'],
-    );
-    final hasOvertimeFlag = _readOptionalBool(
-      json['has_overtime'] ??
-          json['overtime_recorded'] ??
-          json['has_overtime_record'],
-    );
-
-    // Prefer today's attendance.extra_hours when present.
-    // API often returns extra_hours: 0 with no overtime_entries row — that is
-    // NOT an overtime record (PUT /overtime/{date} would 404).
-    final todayExtraHours = todayRecord?.extraHours;
-    final overtimeHours = todayExtraHours ?? legacyOvertimeHours;
-    final hasOvertimeRecord = todayRecord != null
-        ? (todayExtraHours != null && todayExtraHours > 0)
-        : (hasOvertimeFlag ??
-            (overtimeHours != null && overtimeHours > 0));
 
     final rawPhoto = _readOptionalString(
       json['photo_url'] ??
@@ -100,12 +75,8 @@ final class GuardEmployeeModel extends Equatable {
       ),
       mobile: _readOptionalString(json['mobile'] ?? json['phone']),
       photoUrl: resolvedPhoto,
-      workLocation: _readOptionalString(
-        json['work_location'] ??
-            json['location'] ??
-            json['site'] ??
-            json['assigned_location'],
-      ),
+      companyId: _readOptionalInt(json['company_id']),
+      companyName: _readOptionalString(json['company_name']),
       shiftLabel: _readOptionalString(
         json['shift_label'] ?? json['shift_name'],
       ),
@@ -115,13 +86,8 @@ final class GuardEmployeeModel extends Equatable {
       dailySalary: _readOptionalDouble(
         json['daily_salary'] ?? json['salary'] ?? json['wage'],
       ),
-      extraHourRate: _readOptionalDouble(
-        json['extra_hour_rate'] ?? json['overtime_rate'],
-      ),
       attendanceStatus: attendanceStatus,
       hasAttendanceRecord: hasAttendanceRecord,
-      overtimeHours: overtimeHours,
-      hasOvertimeRecord: hasOvertimeRecord,
       attendance: attendance,
     );
   }
@@ -131,15 +97,13 @@ final class GuardEmployeeModel extends Equatable {
   final String? code;
   final String? mobile;
   final String? photoUrl;
-  final String? workLocation;
+  final int? companyId;
+  final String? companyName;
   final String? shiftLabel;
   final GuardAttendanceShift? todayShift;
   final double? dailySalary;
-  final double? extraHourRate;
   final GuardAttendanceStatus attendanceStatus;
   final bool hasAttendanceRecord;
-  final double? overtimeHours;
-  final bool hasOvertimeRecord;
   final List<AttendanceModel> attendance;
 
   GuardEmployee toEntity() {
@@ -149,15 +113,13 @@ final class GuardEmployeeModel extends Equatable {
       code: code,
       mobile: mobile,
       photoUrl: photoUrl,
-      workLocation: workLocation,
+      companyId: companyId,
+      companyName: companyName,
       shiftLabel: shiftLabel,
       todayShift: todayShift,
       dailySalary: dailySalary,
-      extraHourRate: extraHourRate,
       attendanceStatus: attendanceStatus,
       hasAttendanceRecord: hasAttendanceRecord,
-      overtimeHours: overtimeHours,
-      hasOvertimeRecord: hasOvertimeRecord,
       attendance: attendance.map((item) => item.toEntity()).toList(),
     );
   }
@@ -205,6 +167,22 @@ final class GuardEmployeeModel extends Equatable {
     throw FormatException('Expected int for employee id, got: $value');
   }
 
+  static int? _readOptionalInt(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    if (value is String) {
+      return int.tryParse(value.trim());
+    }
+    return null;
+  }
+
   static String _readString(Object? value, {required String field}) {
     if (value is String && value.trim().isNotEmpty) {
       return value.trim();
@@ -241,25 +219,6 @@ final class GuardEmployeeModel extends Equatable {
     return null;
   }
 
-  static bool? _readOptionalBool(Object? value) {
-    if (value is bool) {
-      return value;
-    }
-    if (value is num) {
-      return value != 0;
-    }
-    if (value is String) {
-      final normalized = value.trim().toLowerCase();
-      if (normalized == 'true' || normalized == '1') {
-        return true;
-      }
-      if (normalized == 'false' || normalized == '0') {
-        return false;
-      }
-    }
-    return null;
-  }
-
   static GuardAttendanceStatus _readAttendanceStatus(Object? value) {
     if (value is Map) {
       return _readAttendanceStatus(
@@ -283,15 +242,13 @@ final class GuardEmployeeModel extends Equatable {
         code,
         mobile,
         photoUrl,
-        workLocation,
+        companyId,
+        companyName,
         shiftLabel,
         todayShift,
         dailySalary,
-        extraHourRate,
         attendanceStatus,
         hasAttendanceRecord,
-        overtimeHours,
-        hasOvertimeRecord,
         attendance,
       ];
 }

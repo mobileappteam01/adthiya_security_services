@@ -1,4 +1,5 @@
 import 'package:adithya_security_services/features/dashboard/domain/entities/dashboard_snapshot.dart';
+import 'package:adithya_security_services/features/guards/domain/entities/guard_attendance_record.dart';
 import 'package:equatable/equatable.dart';
 
 final class DashboardSnapshotModel extends Equatable {
@@ -6,7 +7,7 @@ final class DashboardSnapshotModel extends Equatable {
     required this.date,
     required this.agent,
     required this.stats,
-    required this.locationSummary,
+    required this.companySummary,
     required this.employeesToday,
   });
 
@@ -32,12 +33,12 @@ final class DashboardSnapshotModel extends Equatable {
       date: (root['date'] ?? '').toString(),
       agent: DashboardAgentModel.fromJson(Map<String, dynamic>.from(agentRaw)),
       stats: DashboardStatsModel.fromJson(Map<String, dynamic>.from(statsRaw)),
-      locationSummary: _parseList(root['location_summary'])
-          .map(DashboardLocationSummaryModel.fromJson)
+      companySummary: _parseList(root['company_summary'])
+          .map(CompanySummaryModel.fromJson)
           .toList(),
       employeesToday: _parseList(root['employees_today'])
           .map(
-            (item) => DashboardEmployeeTodayModel.fromJson(
+            (item) => DashboardEmployeeSummaryModel.fromJson(
               item,
               resolvePhotoUrl: resolvePhotoUrl,
             ),
@@ -49,16 +50,15 @@ final class DashboardSnapshotModel extends Equatable {
   final String date;
   final DashboardAgentModel agent;
   final DashboardStatsModel stats;
-  final List<DashboardLocationSummaryModel> locationSummary;
-  final List<DashboardEmployeeTodayModel> employeesToday;
+  final List<CompanySummaryModel> companySummary;
+  final List<DashboardEmployeeSummaryModel> employeesToday;
 
   DashboardSnapshot toEntity() {
     return DashboardSnapshot(
       date: date,
       agent: agent.toEntity(),
       stats: stats.toEntity(),
-      locationSummary:
-          locationSummary.map((item) => item.toEntity()).toList(),
+      companySummary: companySummary.map((item) => item.toEntity()).toList(),
       employeesToday: employeesToday.map((item) => item.toEntity()).toList(),
     );
   }
@@ -78,7 +78,7 @@ final class DashboardSnapshotModel extends Equatable {
         date,
         agent,
         stats,
-        locationSummary,
+        companySummary,
         employeesToday,
       ];
 }
@@ -122,7 +122,6 @@ final class DashboardStatsModel extends Equatable {
     required this.presentToday,
     required this.absentToday,
     required this.notMarkedToday,
-    required this.extraHoursToday,
     required this.attendanceCoveragePercent,
   });
 
@@ -132,7 +131,6 @@ final class DashboardStatsModel extends Equatable {
       presentToday: _readInt(json['present_today']),
       absentToday: _readInt(json['absent_today']),
       notMarkedToday: _readInt(json['not_marked_today']),
-      extraHoursToday: _readDouble(json['extra_hours_today']),
       attendanceCoveragePercent:
           _readDouble(json['attendance_coverage_percent']),
     );
@@ -142,7 +140,6 @@ final class DashboardStatsModel extends Equatable {
   final int presentToday;
   final int absentToday;
   final int notMarkedToday;
-  final double extraHoursToday;
   final double attendanceCoveragePercent;
 
   DashboardStats toEntity() => DashboardStats(
@@ -150,7 +147,6 @@ final class DashboardStatsModel extends Equatable {
         presentToday: presentToday,
         absentToday: absentToday,
         notMarkedToday: notMarkedToday,
-        extraHoursToday: extraHoursToday,
         attendanceCoveragePercent: attendanceCoveragePercent,
       );
 
@@ -160,23 +156,24 @@ final class DashboardStatsModel extends Equatable {
         presentToday,
         absentToday,
         notMarkedToday,
-        extraHoursToday,
         attendanceCoveragePercent,
       ];
 }
 
-final class DashboardLocationSummaryModel extends Equatable {
-  const DashboardLocationSummaryModel({
-    required this.workLocation,
+final class CompanySummaryModel extends Equatable {
+  const CompanySummaryModel({
+    required this.companyId,
+    required this.companyName,
     required this.totalEmployees,
     required this.present,
     required this.absent,
     required this.notMarked,
   });
 
-  factory DashboardLocationSummaryModel.fromJson(Map<String, dynamic> json) {
-    return DashboardLocationSummaryModel(
-      workLocation: (json['work_location'] ?? '').toString(),
+  factory CompanySummaryModel.fromJson(Map<String, dynamic> json) {
+    return CompanySummaryModel(
+      companyId: _readInt(json['company_id']),
+      companyName: (json['company_name'] ?? '').toString(),
       totalEmployees: _readInt(json['total_employees']),
       present: _readInt(json['present']),
       absent: _readInt(json['absent']),
@@ -184,14 +181,16 @@ final class DashboardLocationSummaryModel extends Equatable {
     );
   }
 
-  final String workLocation;
+  final int companyId;
+  final String companyName;
   final int totalEmployees;
   final int present;
   final int absent;
   final int notMarked;
 
-  DashboardLocationSummary toEntity() => DashboardLocationSummary(
-        workLocation: workLocation,
+  CompanySummary toEntity() => CompanySummary(
+        companyId: companyId,
+        companyName: companyName,
         totalEmployees: totalEmployees,
         present: present,
         absent: absent,
@@ -200,7 +199,8 @@ final class DashboardLocationSummaryModel extends Equatable {
 
   @override
   List<Object?> get props => [
-        workLocation,
+        companyId,
+        companyName,
         totalEmployees,
         present,
         absent,
@@ -208,40 +208,48 @@ final class DashboardLocationSummaryModel extends Equatable {
       ];
 }
 
-final class DashboardEmployeeTodayModel extends Equatable {
-  const DashboardEmployeeTodayModel({
+final class DashboardEmployeeSummaryModel extends Equatable {
+  const DashboardEmployeeSummaryModel({
     required this.id,
     required this.name,
     required this.todayStatus,
-    this.workLocation,
+    this.companyId,
+    this.companyName,
     this.photoUrl,
+    this.todayShift,
   });
 
-  factory DashboardEmployeeTodayModel.fromJson(
+  factory DashboardEmployeeSummaryModel.fromJson(
     Map<String, dynamic> json, {
     required String? Function(String?) resolvePhotoUrl,
   }) {
-    return DashboardEmployeeTodayModel(
+    return DashboardEmployeeSummaryModel(
       id: _readInt(json['id']),
       name: (json['name'] ?? '').toString(),
-      workLocation: _optionalString(json['work_location']),
+      companyId: _readOptionalInt(json['company_id']),
+      companyName: _optionalString(json['company_name']),
       photoUrl: resolvePhotoUrl(_optionalString(json['photo_url'])),
       todayStatus: _readStatus(json['today_status']),
+      todayShift: _readShift(json['shift']),
     );
   }
 
   final int id;
   final String name;
-  final String? workLocation;
+  final int? companyId;
+  final String? companyName;
   final String? photoUrl;
   final DashboardEmployeeTodayStatus todayStatus;
+  final GuardAttendanceShift? todayShift;
 
-  DashboardEmployeeToday toEntity() => DashboardEmployeeToday(
+  DashboardEmployeeSummary toEntity() => DashboardEmployeeSummary(
         id: id,
         name: name,
-        workLocation: workLocation,
+        companyId: companyId,
+        companyName: companyName,
         photoUrl: photoUrl,
         todayStatus: todayStatus,
+        todayShift: todayShift,
       );
 
   static DashboardEmployeeTodayStatus _readStatus(Object? value) {
@@ -253,8 +261,26 @@ final class DashboardEmployeeTodayModel extends Equatable {
     };
   }
 
+  static GuardAttendanceShift? _readShift(Object? value) {
+    final raw = value?.toString().trim().toLowerCase();
+    return switch (raw) {
+      'day' => GuardAttendanceShift.day,
+      'night' => GuardAttendanceShift.night,
+      'both' => GuardAttendanceShift.both,
+      _ => null,
+    };
+  }
+
   @override
-  List<Object?> get props => [id, name, workLocation, photoUrl, todayStatus];
+  List<Object?> get props => [
+        id,
+        name,
+        companyId,
+        companyName,
+        photoUrl,
+        todayStatus,
+        todayShift,
+      ];
 }
 
 int _readInt(Object? value) {
@@ -268,6 +294,22 @@ int _readInt(Object? value) {
     return int.tryParse(value) ?? 0;
   }
   return 0;
+}
+
+int? _readOptionalInt(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.toInt();
+  }
+  if (value is String) {
+    return int.tryParse(value.trim());
+  }
+  return null;
 }
 
 double _readDouble(Object? value) {

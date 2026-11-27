@@ -124,8 +124,6 @@ import 'package:adithya_security_services/features/guards/domain/usecases/get_gu
     as _i186;
 import 'package:adithya_security_services/features/guards/domain/usecases/get_guards_use_case.dart'
     as _i315;
-import 'package:adithya_security_services/features/guards/domain/usecases/save_guard_overtime_use_case.dart'
-    as _i453;
 import 'package:adithya_security_services/features/guards/domain/usecases/set_guard_attendance_use_case.dart'
     as _i800;
 import 'package:adithya_security_services/features/guards/presentation/bloc/guard_profile_bloc.dart'
@@ -290,8 +288,6 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i72.ProfileBloc(gh<_i396.GetCurrentUserUseCase>()));
     gh.factory<_i964.AuthenticationBloc>(
         () => _i964.AuthenticationBloc(gh<_i307.LoginUseCase>()));
-    gh.factory<_i453.SaveGuardOvertimeUseCase>(
-        () => _i453.SaveGuardOvertimeUseCase(gh<_i911.GuardsRepository>()));
     gh.factory<_i315.GetGuardsUseCase>(
         () => _i315.GetGuardsUseCase(gh<_i911.GuardsRepository>()));
     gh.factory<_i800.SetGuardAttendanceUseCase>(
@@ -312,7 +308,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i47.GuardsBloc>(() => _i47.GuardsBloc(
           gh<_i315.GetGuardsUseCase>(),
           gh<_i800.SetGuardAttendanceUseCase>(),
-          gh<_i453.SaveGuardOvertimeUseCase>(),
         ));
     gh.factory<_i466.CreateSupportTicketBloc>(() =>
         _i466.CreateSupportTicketBloc(gh<_i604.CreateSupportTicketUseCase>()));

@@ -215,10 +215,9 @@ class _ProfileContent extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         GuardOperationalInfoCard(
-          currentSite: detail.workLocation,
+          currentSite: detail.companyName,
           agentName: '—',
-          shiftType:
-              'Daily ₹${detail.dailySalary.toStringAsFixed(0)} • OT ₹${detail.extraHourRate.toStringAsFixed(0)}/hr',
+          shiftType: 'Daily ₹${detail.dailySalary.toStringAsFixed(0)}',
         ),
         const SizedBox(height: AppSpacing.lg),
         GuardPerformanceCard(

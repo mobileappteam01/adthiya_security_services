@@ -23,11 +23,6 @@ abstract final class GuardsApiPaths {
 
   static String attendanceForDate(int employeeId, String date) =>
       'employees/$employeeId/attendance/$date';
-
-  static String overtime(int employeeId) => 'employees/$employeeId/overtime';
-
-  static String overtimeForDate(int employeeId, String date) =>
-      'employees/$employeeId/overtime/$date';
 }
 
 @LazySingleton(as: GuardsRemoteDataSource)
@@ -106,7 +101,8 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
   }
   /// Builds the attendance request body matching the Agent API contract.
   ///
-  /// Present requires `shift`; absent omits `shift` (backend stores null).
+  /// Present requires `shift` (`day` / `night` / `both`); absent sends
+  /// `shift: null`. No overtime / extra-hours fields are included.
   static Map<String, dynamic> attendancePayload({
     required String date,
     required GuardAttendanceStatus status,
@@ -124,11 +120,10 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
             code: 'invalid_attendance_status',
           ),
       },
+      'shift': status == GuardAttendanceStatus.present
+          ? shift?.apiValue
+          : null,
     };
-
-    if (status == GuardAttendanceStatus.present) {
-      payload['shift'] = shift?.apiValue;
-    }
 
     return payload;
   }
@@ -170,43 +165,6 @@ class GuardsRemoteDataSourceImpl implements GuardsRemoteDataSource {
           shift: shift,
           includeDate: false,
         ),
-      );
-    } on DioException catch (error) {
-      throw _mapDioException(error);
-    }
-  }
-
-  @override
-  Future<void> createOvertime({
-    required int employeeId,
-    required String date,
-    required double hours,
-  }) async {
-    try {
-      await _dioClient.post<dynamic>(
-        GuardsApiPaths.overtime(employeeId),
-        data: <String, dynamic>{
-          'date': date,
-          'hours': hours,
-        },
-      );
-    } on DioException catch (error) {
-      throw _mapDioException(error);
-    }
-  }
-
-  @override
-  Future<void> updateOvertime({
-    required int employeeId,
-    required String date,
-    required double hours,
-  }) async {
-    try {
-      await _dioClient.put<dynamic>(
-        GuardsApiPaths.overtimeForDate(employeeId, date),
-        data: <String, dynamic>{
-          'hours': hours,
-        },
       );
     } on DioException catch (error) {
       throw _mapDioException(error);

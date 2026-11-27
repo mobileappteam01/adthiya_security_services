@@ -49,7 +49,6 @@ bool guardsListShellChanged(GuardsState previous, GuardsState current) {
       if (prev.id != next.id ||
           prev.attendanceStatus != next.attendanceStatus ||
           prev.hasAttendanceRecord != next.hasAttendanceRecord ||
-          prev.hasOvertime != next.hasOvertime ||
           prev.todayShift != next.todayShift) {
         return true;
       }

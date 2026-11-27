@@ -1,6 +1,5 @@
 import 'package:adithya_security_services/app/router/app_routes.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
-import 'package:adithya_security_services/features/reports/presentation/widgets/extra_hours_trend_card.dart';
 import 'package:adithya_security_services/features/reports/presentation/widgets/leaves_distribution_card.dart';
 import 'package:adithya_security_services/features/reports/presentation/widgets/reports_kpi_section.dart';
 import 'package:adithya_security_services/shared/widgets/agent_bottom_nav.dart';
@@ -14,12 +13,10 @@ import 'package:go_router/go_router.dart';
 class ReportsPage extends StatelessWidget {
   const ReportsPage({
     super.key,
-    this.onPeriodTap,
     this.onFabPressed,
     this.onNavProfile,
   });
 
-  final VoidCallback? onPeriodTap;
   final VoidCallback? onFabPressed;
   final VoidCallback? onNavProfile;
 
@@ -96,13 +93,6 @@ class ReportsPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const ReportsKpiSection(),
-                        const SizedBox(height: AppSpacing.md),
-                        ExtraHoursTrendCard(
-                          values: const [3, 5, 4, 7, 5.5, 8, 6],
-                          startLabel: '12 May',
-                          endLabel: '18 May',
-                          onPeriodTap: onPeriodTap ?? () {},
-                        ),
                         const SizedBox(height: AppSpacing.md),
                         LeavesDistributionCard(
                           total: 12,

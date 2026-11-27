@@ -16,7 +16,6 @@ final class AppConfig extends Equatable {
     required this.enableCrashReporting,
     required this.enableAddGuard,
     required this.enableReports,
-    required this.enableExtraHours,
     required this.enableNotifications,
     required this.enableGuardProfileCall,
     required this.enableGuardProfileMessage,
@@ -31,13 +30,13 @@ final class AppConfig extends Equatable {
           flavor: AppFlavor.development,
           appName: 'Adithya Security (Dev)',
           baseUrl: 'https://prodemo.in/adithya/api/v1/agent/',
+          // baseUrl: 'http://172.30.247.111:8000/api/v1/agent/',
           storageBaseUrl: 'https://prodemo.in/adithya/storage/',
           apiTimeout: Duration(seconds: 60),
           enableLogging: true,
           enableCrashReporting: false,
           enableAddGuard: false,
           enableReports: false,
-          enableExtraHours: false,
           enableNotifications: false,
           enableGuardProfileCall: false,
           enableGuardProfileMessage: false,
@@ -54,7 +53,6 @@ final class AppConfig extends Equatable {
           enableCrashReporting: true,
           enableAddGuard: false,
           enableReports: false,
-          enableExtraHours: false,
           enableNotifications: false,
           enableGuardProfileCall: false,
           enableGuardProfileMessage: false,
@@ -71,7 +69,6 @@ final class AppConfig extends Equatable {
           enableCrashReporting: true,
           enableAddGuard: false,
           enableReports: false,
-          enableExtraHours: false,
           enableNotifications: false,
           enableGuardProfileCall: false,
           enableGuardProfileMessage: false,
@@ -99,9 +96,6 @@ final class AppConfig extends Equatable {
   /// Whether the Reports tab is available in the agent bottom nav.
   final bool enableReports;
 
-  /// Whether extra-hours editing is shown on employee / personnel cards.
-  final bool enableExtraHours;
-
   /// Whether the dashboard notifications icon / route is available.
   final bool enableNotifications;
 
@@ -128,7 +122,6 @@ final class AppConfig extends Equatable {
         enableCrashReporting,
         enableAddGuard,
         enableReports,
-        enableExtraHours,
         enableNotifications,
         enableGuardProfileCall,
         enableGuardProfileMessage,

@@ -9,7 +9,6 @@ GuardEmployee _employee({
   required int id,
   GuardAttendanceStatus status = GuardAttendanceStatus.unmarked,
   bool hasAttendanceRecord = false,
-  double? overtimeHours,
   GuardAttendanceShift? todayShift,
 }) {
   return GuardEmployee(
@@ -17,8 +16,6 @@ GuardEmployee _employee({
     name: 'Guard $id',
     attendanceStatus: status,
     hasAttendanceRecord: hasAttendanceRecord,
-    hasOvertimeRecord: (overtimeHours ?? 0) > 0,
-    overtimeHours: overtimeHours,
     todayShift: todayShift,
   );
 }

@@ -45,7 +45,6 @@ final class GuardsLoaded extends GuardsState {
     this.isRefreshing = false,
     this.isLoadingMore = false,
     this.attendanceLoadingIds = const <int>{},
-    this.overtimeLoadingIds = const <int>{},
     this.cardErrors = const <int, String>{},
   });
 
@@ -56,7 +55,6 @@ final class GuardsLoaded extends GuardsState {
   final bool isRefreshing;
   final bool isLoadingMore;
   final Set<int> attendanceLoadingIds;
-  final Set<int> overtimeLoadingIds;
   final Map<int, String> cardErrors;
 
   GuardCardViewData? cardFor(int employeeId) {
@@ -66,9 +64,7 @@ final class GuardsLoaded extends GuardsState {
           employee: employee,
           todayAttendanceStatus: employee.attendanceStatus,
           todayShift: employee.todayShift,
-          todayExtraHours: employee.overtimeHours,
           isAttendanceLoading: attendanceLoadingIds.contains(employeeId),
-          isOvertimeLoading: overtimeLoadingIds.contains(employeeId),
           isTodayAttendanceLocked: employee.isTodayAttendanceLocked,
           errorMessage: cardErrors[employeeId],
         );
@@ -85,7 +81,6 @@ final class GuardsLoaded extends GuardsState {
     bool? isRefreshing,
     bool? isLoadingMore,
     Set<int>? attendanceLoadingIds,
-    Set<int>? overtimeLoadingIds,
     Map<int, String>? cardErrors,
   }) {
     return GuardsLoaded(
@@ -97,7 +92,6 @@ final class GuardsLoaded extends GuardsState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       attendanceLoadingIds:
           attendanceLoadingIds ?? this.attendanceLoadingIds,
-      overtimeLoadingIds: overtimeLoadingIds ?? this.overtimeLoadingIds,
       cardErrors: cardErrors ?? this.cardErrors,
     );
   }
@@ -111,7 +105,6 @@ final class GuardsLoaded extends GuardsState {
         isRefreshing,
         isLoadingMore,
         attendanceLoadingIds,
-        overtimeLoadingIds,
         cardErrors,
       ];
 }

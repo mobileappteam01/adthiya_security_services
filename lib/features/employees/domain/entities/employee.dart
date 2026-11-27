@@ -1,3 +1,4 @@
+import 'package:adithya_security_services/features/guards/domain/entities/guard_attendance_record.dart';
 import 'package:equatable/equatable.dart';
 
 /// Attendance signal for an employee on the current / relevant day.
@@ -9,36 +10,34 @@ final class Employee extends Equatable {
     required this.id,
     required this.name,
     required this.attendanceStatus,
-    this.code,
+    this.mobile,
     this.photoUrl,
-    this.workLocation,
-    this.shiftLabel,
+    this.companyId,
+    this.companyName,
     this.dailySalary,
-    this.overtimeHours,
+    this.attendance = const [],
   });
 
   final int id;
   final String name;
-  final String? code;
+  final String? mobile;
   final String? photoUrl;
-  final String? workLocation;
-  final String? shiftLabel;
+  final int? companyId;
+  final String? companyName;
   final double? dailySalary;
   final EmployeeAttendanceStatus attendanceStatus;
-  final double? overtimeHours;
-
-  bool get hasOvertime => (overtimeHours ?? 0) > 0;
+  final List<GuardAttendanceRecord> attendance;
 
   @override
   List<Object?> get props => [
         id,
         name,
-        code,
+        mobile,
         photoUrl,
-        workLocation,
-        shiftLabel,
+        companyId,
+        companyName,
         dailySalary,
         attendanceStatus,
-        overtimeHours,
+        attendance,
       ];
 }

@@ -7,9 +7,9 @@ final class GuardEmployeeDetail extends Equatable {
     required this.id,
     required this.name,
     required this.mobile,
-    required this.workLocation,
+    required this.companyId,
+    required this.companyName,
     required this.dailySalary,
-    required this.extraHourRate,
     required this.attendance,
     this.photoUrl,
     this.address,
@@ -18,9 +18,9 @@ final class GuardEmployeeDetail extends Equatable {
   final int id;
   final String name;
   final String mobile;
-  final String workLocation;
+  final int companyId;
+  final String companyName;
   final double dailySalary;
-  final double extraHourRate;
   final String? photoUrl;
   final String? address;
   final List<GuardAttendanceRecord> attendance;
@@ -46,9 +46,9 @@ final class GuardEmployeeDetail extends Equatable {
         id,
         name,
         mobile,
-        workLocation,
+        companyId,
+        companyName,
         dailySalary,
-        extraHourRate,
         photoUrl,
         address,
         attendance,

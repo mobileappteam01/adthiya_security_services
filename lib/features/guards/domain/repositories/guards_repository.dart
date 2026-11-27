@@ -4,7 +4,7 @@ import 'package:adithya_security_services/features/guards/domain/entities/guard_
 import 'package:adithya_security_services/features/guards/domain/entities/guard_employee_detail.dart';
 import 'package:adithya_security_services/features/guards/domain/entities/guards_page_result.dart';
 
-/// Port for Guards directory operations (list, detail, attendance, overtime).
+/// Port for Guards directory operations (list, detail, attendance).
 abstract interface class GuardsRepository {
   Future<Result<GuardsPageResult>> getEmployees({
     required int page,
@@ -22,12 +22,5 @@ abstract interface class GuardsRepository {
     required GuardAttendanceStatus status,
     required String date,
     GuardAttendanceShift? shift,
-  });
-
-  /// Creates or updates overtime hours for [employee] on [date] (yyyy-MM-dd).
-  Future<Result<GuardEmployee>> saveOvertime({
-    required GuardEmployee employee,
-    required double hours,
-    required String date,
   });
 }

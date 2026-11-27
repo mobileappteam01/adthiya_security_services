@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:adithya_security_services/app/config/app_environment.dart';
 import 'package:adithya_security_services/app/router/app_routes.dart';
 import 'package:adithya_security_services/app/theme/app_radius.dart';
 import 'package:adithya_security_services/app/theme/app_spacing.dart';
@@ -27,20 +26,34 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 /// Guards / Personnel Directory — bound to [GuardsBloc].
+///
+/// When [companyId] is set, only employees for that company are shown.
 class GuardsPage extends StatefulWidget {
   const GuardsPage({
     super.key,
+    this.companyId,
+    this.companyName,
     this.onFabPressed,
     this.onViewProfile,
     this.onNavReports,
     this.onNavProfile,
+    this.onNavCompanies,
     this.guardsBloc,
   });
+
+  /// When set, list is scoped to this company.
+  final int? companyId;
+
+  /// Display name for the company-scoped title (optional).
+  final String? companyName;
 
   final VoidCallback? onFabPressed;
   final ValueChanged<String>? onViewProfile;
   final VoidCallback? onNavReports;
   final VoidCallback? onNavProfile;
+
+  /// Navigates back to the Company List (Guards tab entry).
+  final VoidCallback? onNavCompanies;
 
   /// Optional override for tests; production resolves via GetIt.
   final GuardsBloc? guardsBloc;
@@ -62,7 +75,7 @@ class _GuardsPageState extends State<GuardsPage> {
     super.initState();
     _ownsBloc = widget.guardsBloc == null;
     _guardsBloc = widget.guardsBloc ?? getIt<GuardsBloc>();
-    _guardsBloc.add(const GuardsListRequested());
+    _guardsBloc.add(GuardsListRequested(companyId: widget.companyId));
     _scrollController.addListener(_onScroll);
   }
 
@@ -101,7 +114,14 @@ class _GuardsPageState extends State<GuardsPage> {
       case AgentNavTab.home:
         context.go(AppRoutes.dashboard);
       case AgentNavTab.guards:
-        break;
+        if (widget.companyId != null) {
+          final navCompanies = widget.onNavCompanies;
+          if (navCompanies != null) {
+            navCompanies();
+          } else {
+            context.go(AppRoutes.guards);
+          }
+        }
       case AgentNavTab.reports:
         widget.onNavReports?.call();
       case AgentNavTab.profile:
@@ -185,7 +205,11 @@ class _GuardsPageState extends State<GuardsPage> {
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           Text(
-                            'Personnel Directory',
+                            (widget.companyName?.trim().isNotEmpty ?? false)
+                                ? widget.companyName!.trim()
+                                : (widget.companyId != null
+                                    ? 'Company Guards'
+                                    : 'Personnel Directory'),
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: theme.colorScheme.onSurface,
@@ -210,18 +234,26 @@ class _GuardsPageState extends State<GuardsPage> {
                             onRetry: () => _guardsBloc.add(
                               GuardsListRequested(
                                 search: _searchController.text,
+                                companyId: widget.companyId,
                               ),
                             ),
                           ),
                         GuardsEmpty() => EmptyView(
-                            title: 'No employees found',
-                            message: _searchController.text.trim().isEmpty
-                                ? 'There are no assigned employees yet.'
-                                : 'Try a different search or clear filters.',
+                            title: widget.companyId != null
+                                ? 'No guards'
+                                : 'No employees found',
+                            message: widget.companyId != null
+                                ? (_searchController.text.trim().isEmpty
+                                    ? 'No guards assigned to this company.'
+                                    : 'Try a different search or clear filters.')
+                                : (_searchController.text.trim().isEmpty
+                                    ? 'There are no assigned employees yet.'
+                                    : 'Try a different search or clear filters.'),
                             actionLabel: 'Refresh',
                             onAction: () => _guardsBloc.add(
                               GuardsListRefreshed(
                                 search: _searchController.text,
+                                companyId: widget.companyId,
                               ),
                             ),
                           ),
@@ -240,6 +272,7 @@ class _GuardsPageState extends State<GuardsPage> {
                               _guardsBloc.add(
                                 GuardsListRefreshed(
                                   search: _searchController.text,
+                                  companyId: widget.companyId,
                                 ),
                               );
                               await _guardsBloc.stream.firstWhere(
@@ -368,30 +401,18 @@ class _GuardEmployeeCard extends StatelessWidget {
         );
         final shiftLabel = card.todayShift?.label ?? employee.shiftLabel ?? '—';
 
-        final enableExtraHours = AppEnvironment.enableExtraHours;
-
         return PersonnelCard(
           key: ValueKey('guard-card-$employeeId'),
           name: employee.name,
           guardId: employee.displayId,
-          location: employee.workLocation ?? '—',
+          location: employee.companyName ?? '—',
           shiftLabel: shiftLabel,
-          status: _mapStatus(
-            card.todayAttendanceStatus,
-            enableExtraHours ? card.todayExtraHours : null,
-          ),
+          status: _mapStatus(card.todayAttendanceStatus),
           avatarUrl: employee.photoUrl,
-          extraHoursHr:
-              enableExtraHours ? card.todayExtraHoursHoursLabel : null,
-          extraHoursMin:
-              enableExtraHours ? card.todayExtraHoursMinutesLabel : null,
-          hasExtraHoursValue:
-              enableExtraHours && card.todayExtraHours != null,
           attendanceChoice: attendanceChoice,
           isAttendanceLoading: card.isAttendanceLoading,
-          isOvertimeLoading: enableExtraHours && card.isOvertimeLoading,
           isAttendanceLocked: card.isTodayAttendanceLocked,
-          errorMessage: enableExtraHours ? card.errorMessage : null,
+          errorMessage: card.errorMessage,
           onAttendanceMarked: (choice) {
             bloc.add(
               GuardsAttendanceMarked(
@@ -410,30 +431,13 @@ class _GuardEmployeeCard extends StatelessWidget {
               ),
             );
           },
-          onExtraHoursSubmitted: enableExtraHours
-              ? (hours) {
-                  bloc.add(
-                    GuardsOvertimeSubmitted(
-                      employeeId: employeeId,
-                      hours: hours,
-                    ),
-                  );
-                }
-              : null,
           onViewProfile: () => onViewProfile?.call(routeId),
         );
       },
     );
   }
 
-  static PersonnelStatus _mapStatus(
-    GuardAttendanceStatus status,
-    double? todayExtraHours,
-  ) {
-    if ((todayExtraHours ?? 0) > 0 &&
-        status == GuardAttendanceStatus.present) {
-      return PersonnelStatus.extraHours;
-    }
+  static PersonnelStatus _mapStatus(GuardAttendanceStatus status) {
     return switch (status) {
       GuardAttendanceStatus.present => PersonnelStatus.present,
       GuardAttendanceStatus.absent || GuardAttendanceStatus.unmarked =>

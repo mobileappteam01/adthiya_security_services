@@ -75,48 +75,8 @@ class GuardsRepositoryImpl implements GuardsRepository {
             date: date,
             status: dayStatus,
             shift: resolvedShift,
-            extraHours: employee.overtimeHours,
           ),
           ...employee.attendance.where((item) => item.date != date),
-        ],
-      );
-    });
-  }
-
-  @override
-  Future<Result<GuardEmployee>> saveOvertime({
-    required GuardEmployee employee,
-    required double hours,
-    required String date,
-  }) {
-    return _exceptionMapper.runGuarded(() async {
-      // Backend POST overtime is an upsert. Prefer POST always — PUT returns
-      // 404 when no overtime_entries row exists (e.g. attendance.extra_hours is 0).
-      await _remoteDataSource.createOvertime(
-        employeeId: employee.id,
-        date: date,
-        hours: hours,
-      );
-
-      return employee.copyWith(
-        overtimeHours: hours,
-        hasOvertimeRecord: true,
-        attendance: [
-          for (final item in employee.attendance)
-            if (item.date == date)
-              item.copyWith(extraHours: hours)
-            else
-              item,
-          if (!employee.attendance.any((item) => item.date == date) &&
-              employee.hasAttendanceRecord)
-            GuardAttendanceRecord(
-              date: date,
-              status: employee.attendanceStatus == GuardAttendanceStatus.present
-                  ? GuardAttendanceDayStatus.present
-                  : GuardAttendanceDayStatus.absent,
-              shift: employee.todayShift,
-              extraHours: hours,
-            ),
         ],
       );
     });

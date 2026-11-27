@@ -138,16 +138,16 @@ class NotificationsPage extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           NotificationTile(
-                            title: 'Overtime Alert',
+                            title: 'Coverage Reminder',
                             body:
-                                'Sector 4 supervisors have reached 90% of '
-                                'their weekly overtime budget.',
+                                'Sector 4 still has unmarked attendance for '
+                                'today. Please complete marking soon.',
                             timeLabel: '45 mins ago',
                             tone: NotificationTone.info,
                             icon: Icons.bar_chart_rounded,
                             isUnread: true,
                             onTap: () =>
-                                onNotificationTap?.call('overtime-alert'),
+                                onNotificationTap?.call('coverage-reminder'),
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           const _SectionHeader(title: 'EARLIER TODAY'),
